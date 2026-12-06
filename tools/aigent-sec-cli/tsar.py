@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIGENT-SECURITY CLI: scan, inventory, init, lint, version, threat-model, report, drift."""
+"""AIGENT-SECURITY CLI: scan, audit, audit-verify, inventory, init, lint, version, threat-model, report, drift."""
 import argparse
 import json
 import os
@@ -9,42 +9,154 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+CLI_SELF_DIR = Path(__file__).resolve().parent
+ROOT = CLI_SELF_DIR.parent.parent
 SKILLS = ROOT / "skills"
 SCRIPTS = ROOT / "scripts"
 TOOLS = ROOT / "tools"
 
+
+def _ensure_cli_import_path() -> None:
+    for p in (CLI_SELF_DIR, TOOLS / "aigent-sec-cli"):
+        if p.is_dir() and str(p) not in sys.path:
+            sys.path.insert(0, str(p))
+
+
+def _safe_json_print(payload: object) -> None:
+    rendered = json.dumps(payload, indent=2, ensure_ascii=False)
+    safe = "".join(f"\\u{ord(ch):04x}" if 0xD800 <= ord(ch) <= 0xDFFF else ch for ch in rendered)
+    print(safe)
+
+
 def run_py(script: Path, *args: str) -> int:
     return subprocess.call([sys.executable, str(script), *args])
 
+
 def cmd_scan(args) -> int:
+    _ensure_cli_import_path()
+    from audit_engine import (
+        _StandaloneScanners,
+        _is_reparse_or_symlink,
+        _load_skill_module,
+        _resolve_skills_root,
+        discover_repository_files,
+        escape_diagnostic_controls,
+    )
+    import sarif as sarif_mod
+
     target = Path(args.path).expanduser()
-    if not target.exists() or not (target.is_file() or target.is_dir()):
-        print(f"Invalid scan target: {target}", file=sys.stderr)
+    if not target.exists() and not _is_reparse_or_symlink(target):
+        print(f"Invalid scan target: {escape_diagnostic_controls(target)}", file=sys.stderr)
         return 2
+
+    skills_root = _resolve_skills_root(target)
     if args.format == "sarif":
-        sys.path.insert(0, str(SKILLS / "secure-review"))
-        import importlib
-        review_mod = importlib.import_module("review")
-        findings = review_mod.review(target)
-        sys.path.insert(0, str(SKILLS / "secret-scanner"))
-        secret_mod = importlib.import_module("scanner")
-        findings.extend(
-            (path, line, kind, "HIGH", "Potential secret or credential detected.")
-            for path, line, kind in secret_mod.scan(target)
-        )
-        sys.path.insert(0, str(TOOLS / "aigent-sec-cli"))
-        import sarif as sarif_mod
+        if skills_root is not None:
+            review_mod = _load_skill_module("cli_scan_review", skills_root / "secure-review" / "review.py")
+            secret_mod = _load_skill_module("cli_scan_secret", skills_root / "secret-scanner" / "scanner.py")
+            findings = list(review_mod.review(target))
+            findings.extend(
+                (path, line, kind, "HIGH", "Potential secret or credential detected.")
+                for path, line, kind in secret_mod.scan(target)
+            )
+        else:
+            reg_files, blockers = discover_repository_files(target)
+            standalone = _StandaloneScanners(reg_files, target)
+            r_hits, _ = standalone.review_detailed(target)
+            s_hits, _ = standalone.scan_detailed(target)
+            findings = [(h.file_path, h.line, h.name, h.severity, h.hint) for h in r_hits]
+            findings.extend(
+                (h.file_path, h.line, h.kind, "HIGH", "Potential secret or credential detected.")
+                for h in s_hits
+            )
+            findings.extend(
+                (Path(b["path"]), 1, b["reason"], "HIGH", "Filesystem safety blocker.")
+                for b in blockers
+            )
         out = Path(args.output or "tsar.sarif")
         out.parent.mkdir(parents=True, exist_ok=True)
         sarif_mod.emit(findings, out)
-        print(f"SARIF written to {out}")
+        print(f"SARIF written to {escape_diagnostic_controls(out)}")
         return 1 if any(f[3] == "HIGH" for f in findings) else 0
+
+    if skills_root is not None:
+        rc = 0
+        rc |= run_py(skills_root / "secret-scanner" / "scanner.py", args.path)
+        rc |= run_py(skills_root / "secure-review" / "review.py", args.path)
+        print(f"AIGENT-SECURITY scan exit code: {rc}")
+        return rc
+
+    # Standalone installed-wheel execution path
+    reg_files, blockers = discover_repository_files(target)
+    standalone = _StandaloneScanners(reg_files, target)
+    s_hits, _ = standalone.scan_detailed(target)
+    r_hits, _ = standalone.review_detailed(target)
     rc = 0
-    rc |= run_py(SKILLS / "secret-scanner" / "scanner.py", args.path)
-    rc |= run_py(SKILLS / "secure-review" / "review.py", args.path)
+    if s_hits or blockers:
+        for b in blockers:
+            print(f"BLOCK: {b['path']}:1 [{b['reason']}]")
+        for h in s_hits:
+            print(f"BLOCK: {escape_diagnostic_controls(h.file_path)}:{h.line} [{h.kind}]")
+        rc |= 1
+    else:
+        print("OK: no secrets detected")
+    for h in r_hits:
+        print(f"{h.severity}: {escape_diagnostic_controls(h.file_path)}:{h.line} [{h.name}] {h.hint}")
+    if any(h.severity == "HIGH" for h in r_hits) or blockers:
+        rc |= 1
+    else:
+        print(f"OK: {len(r_hits)} low/medium findings, no blockers")
     print(f"AIGENT-SECURITY scan exit code: {rc}")
     return rc
+
+
+def cmd_audit(args) -> int:
+    """Execute deterministic coverage-led security audit with cross-verified evidence artifacts."""
+    _ensure_cli_import_path()
+    from audit_engine import AuditEngineError, run_deterministic_audit
+    import sarif as sarif_mod
+
+    target = Path(args.path).expanduser()
+    output_dir = Path(args.output_dir).expanduser()
+    prior_run = Path(args.prior_run).expanduser() if args.prior_run else None
+    rejections = Path(args.baseline_rejections).expanduser() if args.baseline_rejections else None
+
+    try:
+        outcome = run_deterministic_audit(
+            target,
+            output_dir,
+            profile=args.profile,
+            scope_paths=args.scope or None,
+            budget=args.budget,
+            prior_run_dir=prior_run,
+            baseline_rejections_path=rejections,
+        )
+        if args.sarif:
+            sarif_mod.emit_from_audit_findings(output_dir / "findings.json", Path(args.sarif).expanduser())
+    except AuditEngineError as exc:
+        print(f"Audit execution BLOCKED: {exc}", file=sys.stderr)
+        return 2
+
+    verification = outcome["verification"]
+    summary = outcome["run_metadata"]["summary"]
+    _safe_json_print(outcome)
+    if verification["status"] != "PASS":
+        return 2
+    if summary["confirmed_findings"] > 0 or summary["filesystem_blockers"] > 0:
+        return 1
+    return 0
+
+
+def cmd_audit_verify(args) -> int:
+    """Cross-verify coverage-ledger.json, findings.json, source paths/lines, and SHA-256 manifest."""
+    _ensure_cli_import_path()
+    from audit_engine import verify_audit_run
+
+    audit_dir = Path(args.audit_dir).expanduser()
+    target_root = Path(args.target).expanduser() if args.target else None
+    result = verify_audit_run(audit_dir, target_root=target_root)
+    _safe_json_print(result)
+    return 0 if result["status"] == "PASS" else 1
 
 def cmd_inventory(args) -> int:
     return run_py(SKILLS / "crypto-inventory" / "inventory.py", args.path)
@@ -61,6 +173,8 @@ def cmd_threat_model(args) -> int:
 def cmd_report(args) -> int:
     report = TOOLS / "aigent-sec-report" / "generate.py"
     argv = [str(report), args.path, "--format", args.format, "--output", args.output]
+    if getattr(args, "audit_dir", None):
+        argv.extend(["--audit-dir", args.audit_dir])
     return subprocess.call([sys.executable, *argv])
 
 def cmd_compliance(args) -> int:
@@ -475,6 +589,22 @@ def main() -> int:
     s.add_argument("--output", default="tsar.sarif")
     s.set_defaults(func=cmd_scan)
 
+    au = sub.add_parser("audit", help="Run deterministic coverage-led security audit with verified evidence")
+    au.add_argument("path", nargs="?", default=".")
+    au.add_argument("--output-dir", required=True, help="New or empty directory for full audit artifacts")
+    au.add_argument("--profile", choices=["quick", "standard", "deep"], default="standard")
+    au.add_argument("--scope", action="append", default=[], help="Repository-relative scope path; repeat as needed")
+    au.add_argument("--budget", type=int, default=None, help="Optional total unit + reserve budget")
+    au.add_argument("--prior-run", default=None, help="Optional prior audit directory for SHA-256 source diffing")
+    au.add_argument("--baseline-rejections", default=None, help="Optional JSON mapping fingerprint -> >=12-char reason")
+    au.add_argument("--sarif", default=None, help="Optional output path for SARIF 2.1.0 export of confirmed findings")
+    au.set_defaults(func=cmd_audit)
+
+    av = sub.add_parser("audit-verify", help="Verify audit coverage ledger, findings, source paths/lines, and SHA-256 manifest")
+    av.add_argument("audit_dir", help="Audit output directory to verify")
+    av.add_argument("--target", default=None, help="Optional target repository root for source-line verification")
+    av.set_defaults(func=cmd_audit_verify)
+
     i = sub.add_parser("inventory")
     i.add_argument("path", nargs="?", default=".")
     i.set_defaults(func=cmd_inventory)
@@ -493,6 +623,7 @@ def main() -> int:
     r.add_argument("path", nargs="?", default=".")
     r.add_argument("--format", choices=["html", "json"], default="html")
     r.add_argument("--output", default="aigent-sec-report.html")
+    r.add_argument("--audit-dir", default=None, help="Optional audit run directory to verify and include")
     r.set_defaults(func=cmd_report)
 
     c = sub.add_parser("compliance")

@@ -6,16 +6,10 @@ The `aigent-sec` executable is a branded alias for the legacy-compatible `tsar` 
 
 | Command | Description |
 |---|---|
-| `aigent-sec scan [path] [--format text\\|sarif]` | Secret + secure review |
-| `aigent-sec inventory [path]` | Cryptographic inventory |
-| `aigent-sec lint` | Validate AIGENT-SEC rules |
-| `aigent-sec version` | Compare local/remote manifest version |
-
-
-| Command | Description |
-|---|---|
 | `aigent-sec scan [path] [--format text\|sarif]` | Secret + secure review |
-| `aigent-sec inventory [path]` | Cryptographic inventory |
+| `aigent-sec audit [path] --output-dir DIR [--profile quick\|standard\|deep] [--scope SUBPATH] [--budget N] [--prior-run DIR] [--baseline-rejections JSON] [--sarif PATH]` | Deterministic coverage-led security audit emitting cross-verified ledger, findings, SHA-256 manifest, and optional SARIF 2.1.0 |
+| `aigent-sec audit-verify <audit_dir> [--target PATH]` | Cross-verify `coverage-ledger.json`, `findings.json`, target regular-file existence & line bounds, and SHA-256 `evidence-manifest.json` |
+| `aigent-sec inventory [path]` | Cryptographic inventory (`O_NOFOLLOW` safe, reports `unscanned_files`) |
 | `aigent-sec lint` | Validate AIGENT-SEC rules |
 | `aigent-sec version` | Compare local/remote manifest version |
 | `aigent-sec drift` | Detect drift between local and remote manifest (legacy version/file-set comparison) |
@@ -31,7 +25,7 @@ The `aigent-sec` executable is a branded alias for the legacy-compatible `tsar` 
 | `aigent-sec lifecycle-verify --audit-file PATH --trusted-reviewers PATH` | Verify lifecycle evidence, reviewer signatures, and gate completeness |
 | `aigent-sec lifecycle-anchor --audit-file PATH --trusted-reviewers PATH --endpoint URL --service-trust PATH` | Append a verified lifecycle snapshot to an external signed WORM service |
 | `aigent-sec lifecycle-anchor-verify --audit-file PATH --trusted-reviewers PATH --endpoint URL --service-trust PATH` | Verify the latest external WORM receipt against the local audit |
-| `aigent-sec report [path] [--format html\|json]` | Full report |
+| `aigent-sec report [path] [--format html\|json] [--audit-dir DIR]` | Full security report with SHA-256 target provenance and optional audit verification |
 | `aigent-sec compliance <framework>` | Compliance reference check |
 | `aigent-sec init [path] --agent <name>` | Bootstrap AIGENT-SEC into a project |
 
@@ -40,7 +34,9 @@ The `aigent-sec` executable is a branded alias for the legacy-compatible `tsar` 
 ```bash
 aigent-sec scan .
 aigent-sec scan . --format sarif --output results.sarif
-aigent-sec report . --format html --output report.html
+aigent-sec audit . --output-dir .tsar/audits/run-01 --profile standard --sarif .tsar/audits/run-01/audit.sarif
+aigent-sec audit-verify .tsar/audits/run-01 --target .
+aigent-sec report . --format html --output report.html --audit-dir .tsar/audits/run-01
 aigent-sec compliance soc2
 aigent-sec drift
 aigent-sec verify-upstream --domain api --domain iam
@@ -52,8 +48,12 @@ aigent-sec init . --agent cursor
 ## Exit Codes
 
 - 0: clean.
-- 1: findings or drift.
+- 1: findings, verification mismatch (`audit-verify`), or drift.
 - 2: verification/tooling failure (preflight fails closed).
+
+## Deterministic security audit & cross-artifact verification
+
+See [Deterministic Security Audit Architecture](../../docs/security-audit-architecture.md) for coverage-ledger encoding, explicit `out_of_scope` and `deferred` state transitions, 3-verdict priority separation (`confirmed`, `needs_validation`, `rejected`), race-safe `O_NOFOLLOW` artifact promotion, and `aigent-sec audit-verify` source-line existence checks.
 
 ## Lifecycle audit verification
 
