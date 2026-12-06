@@ -1,6 +1,6 @@
 {
   "name": "tsar-lsp",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "AIGENT-SECURITY language server",
   "main": "out/server.js",
   "bin": {

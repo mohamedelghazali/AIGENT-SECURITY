@@ -2,6 +2,13 @@
 
 This document separates the historical v1.1.1 release qualification from verification of the current `main` snapshot. A successful repository CI run is not evidence of a published release or a live cloud deployment.
 
+## AIGENT-SECURITY v1.3.0 — Release Candidate Baseline (2026-12-06)
+
+- Target baseline: `main` P0 remediation merge `0d57d3620b14c55cddf7bebee3916d98b034ae58` + repository identity cleanup `d102fd4ccbdcfc846aa623a8409b807517dfbd81` + `1.3.0` release metadata synchronization.
+- Synchronized version metadata (`1.3.0`): `VERSION`, `manifest.yaml`, `pyproject.toml`, `tools/aigent-sec-cli/pyproject.toml`, `tools/aigent-sec-lsp/package.json`, `tools/aigent-sec-web/package.json`, `tools/aigent-sec-cli/sarif.py`, `tools/aigent-sec-installer/universal_installer.py`, `CHANGELOG.md`, and generated `llms-full.txt`.
+- Verification scope: 15-step `./verify-all.sh`, Python `pytest` suite (`416` tests including P0 adversarial, cross-platform, and version-synchronization checks), `tsc -p .` LSP compilation and `--self-check`, `65` Cloudflare `security-audit` Node validator checks, OPA policy compilation, static Terraform validation (`examples/secure/terraform` and `aws-worm-service/terraform`), and `verify_cli_dist.py` wheel/sdist checks.
+- Scope boundary: Repository validation proves only the deterministic checks actually executed; it does not certify absence of vulnerabilities, guarantee model prompt compliance, or verify live AWS deployment of the optional `aws-worm-service` candidate.
+
 ## Historical v1.1.1 Release
 
 - Repository: `mohamedelghazali/AIGENT-SECURITY`

@@ -30,7 +30,7 @@ SUPPORTED_AGENTS = (
 class InstallResult:
     host_manifest_path: Optional[Path]
     agent_results: Dict[str, List[Path]] = field(default_factory=dict)
-    version: str = "1.2.0"
+    version: str = "1.3.0"
 
 
 def _resolve_home(home_dir: Optional[Path] = None) -> Path:
@@ -49,8 +49,8 @@ def _resolve_claude_dir(home: Path) -> Path:
 def _read_version(repo_root: Path) -> str:
     version_file = repo_root / "VERSION"
     if version_file.is_file():
-        return version_file.read_text(encoding="utf-8").strip() or "1.2.0"
-    return "1.2.0"
+        return version_file.read_text(encoding="utf-8").strip() or "1.3.0"
+    return "1.3.0"
 
 
 def _sha256_file(path: Path) -> str:
@@ -122,7 +122,7 @@ def upsert_marked_section(
         if compact_block is not None:
             updated = _merge(existing, compact_block)
         if len(updated) > max_chars:
-            minimal = f"{BEGIN_MARKER}\nAIGENT-SEC v1.2.0 Strict/Warn/Advisory (allow_advisory_fallback: false).\n{END_MARKER}"
+            minimal = f"{BEGIN_MARKER}\nAIGENT-SECURITY v1.3.0 Strict/Warn/Advisory (allow_advisory_fallback: false).\n{END_MARKER}"
             updated = _merge(existing, minimal)
         if len(updated) > max_chars:
             raise ValueError(f"{path} exceeds {max_chars} char limit ({len(updated)} chars)")

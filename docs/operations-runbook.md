@@ -4,7 +4,7 @@
 
 The AIGENT-SECURITY core release is qualified through GitHub Actions and repository
 artifacts. No external cloud account, AWS console work, credential setup,
-resource provisioning, or live AWS test is required for the core `1.2.0`
+resource provisioning, or live AWS test is required for the core `1.3.0`
 release. Use the repository's CI and release workflows as the authoritative
 GitHub-side evidence.
 

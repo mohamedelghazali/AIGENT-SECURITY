@@ -26,6 +26,19 @@ CWE_MAP = {
     "high_entropy": "CWE-798",
 }
 
+def _resolve_driver_version() -> str:
+    version_file = Path(__file__).resolve().parents[2] / "VERSION"
+    if version_file.is_file():
+        val = version_file.read_text(encoding="utf-8").strip()
+        if val:
+            return val
+    try:
+        from importlib.metadata import version as pkg_version
+        return pkg_version("tsar-cli")
+    except Exception:
+        return "1.3.0"
+
+
 def emit(findings, out_path: Path):
     rules = {}
     results = []
@@ -56,7 +69,7 @@ def emit(findings, out_path: Path):
         "runs": [{
             "tool": {"driver": {
                 "name": "AIGENT-SECURITY",
-                "version": "1.1.1",
+                "version": _resolve_driver_version(),
                 "rules": list(rules.values()),
             }},
             "results": results,

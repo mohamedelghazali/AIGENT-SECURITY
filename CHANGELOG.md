@@ -1,26 +1,36 @@
 # Changelog
 
-All notable changes to AIGENT-SEC are documented here.
+All notable changes to AIGENT-SECURITY are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-06
+
+### Security
+- **Claude Code Hook Authorization & Trust Boundaries (`tools/aigent-sec-cli/claude_code_hook.py`)**: Aligned canonical upstream verification to `mohamedelghazali/AIGENT-SECURITY` with redirect-disabled HTTPS fetching (`_NoRedirect`), per-identity 32-byte HMAC-SHA256 session-state authentication, root/system-owned managed configuration precedence, rejection of partial `PostToolUse` policy reads (`offset`/`limit`), ancestor-aware audit-directory containment, and case-insensitive write denial across control-plane paths (`.claude/`, `.git/`, `.github/`, `.mcp.json`, `manifest.yaml`, `system/`, `skills/`, `tools/`).
+- **Trusted Read-Only Scanner Execution (`DEF-03`, `P0-GAP-01`, `P0-GAP-02`)**: Restricted read-only `Bash` scanner commands under the strict Claude Code hook profile to executables resolved within trusted installation or active Python binary roots, blocking untrusted `PATH` binaries, missing executables, Windows working-directory `PATHEXT` shadowing, workspace `.venv` interpreters, `%` and `^` shell metacharacters, UNC/device paths, and NTFS Alternate Data Streams (`:`), while supporting cross-platform Windows backslash paths.
+- **Secret Scanner & Static Review Hardening (`skills/secret-scanner/scanner.py`, `skills/secure-review/review.py`)**: Enforced `O_NOFOLLOW` regular-file descriptor reads, unconditional symlink/reparse-point and FIFO/special-file rejection (including links targeting pruned cache directories), a 16 MB scan ceiling with fail-closed `oversized_unscanned_file` reporting above 16 MB, BOM and BOM-less UTF-16/UTF-32 decoding, scanning of committed `vendor/`/`dist/`/`build/` directories, JSON/dict and compound-environment secret context matching, URL userinfo/query/fragment/webhook secret detection, and multi-line SQL injection and `shell=True` static review rules.
+- **Windows & NTFS Reliability (`P0-GAP-03`, `O_BINARY`)**: Added Python 3.10+ NTFS junction and reparse-point detection via `os.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT` across hook and scanner entry points, and added explicit `getattr(os, "O_BINARY", 0)` binary file flags across all binary `os.open()` calls so embedded `0x1A` (`Ctrl-Z`) and CRLF bytes do not truncate 32-byte HMAC keys or scanned source files on Windows.
+- **LSP Reliability & ReDoS Protection (`tools/aigent-sec-lsp/`)**: Fixed non-symlink `rules.json` path resolution from both `out/` and `src/`, guarded `RegExp.exec` against zero-length match infinite loops (CWE-835), bounded `sql_injection` regex matching against polynomial backtracking (CWE-1333) with per-line length and match caps, and enabled `--self-check` runtime verification in CI.
+
 ### Added
-- Integrated Cloudflare's complete `security-audit` Agent Skill package at upstream commit `c1c8a8c1471069fb0e188eeaff69b8e8db6564a8`, preserving its MIT license, companion references, report schema, validators, and validator tests.
-- Added the AIGENT-SEC primary Agent Skill, adoption guidance, and a backward-compatible `aigent-sec` CLI entry point.
+- Integrated Cloudflare's MIT-licensed `security-audit` Agent Skill package (`skills/security-audit/`) at upstream commit `c1c8a8c1471069fb0e188eeaff69b8e8db6564a8`, including companion domain references, `report-schema.json`, coverage-ledger and findings validators, and 65 validator tests.
+- Added the primary `aigent-sec` Agent Skill (`skills/aigent-sec/SKILL.md`), `aigent-sec` / `aigent-sec-claude-hook` / `aigent-sec-lsp` console entry points, decoupled 7-agent persistent host/agent installer (`tools/aigent-sec-installer/universal_installer.py`), unified `llms-full.txt` bundle generator (`scripts/build_agent_bundle.py`), deterministic 3-state adoption and `AC-01`–`AC-04` conformance verifiers (`tools/aigent-sec-conformance/`), and adversarial/cross-platform P0 regression suite (`tests/test_p0_security_remediation.py`).
 
 ### Changed
-- Rebranded the public project identity and installation guidance from TSAR to AIGENT-SEC. Historical schema identifiers, CLI commands, package identifiers, and workflow check names remain compatible pending separately verified migrations.
-
-### Added
-- Agent bundle generator (`scripts/build_agent_bundle.py`), `llms-full.txt` bundle output, and `pyproject.toml` packaging support (PR #109).
-- Conformance runner (`tools/aigent-sec-conformance/runner.py`) with passing behavioral conformance tests `AC-01` through `AC-04` (PR #110).
+- Standardized active project, documentation, workflow, CLI output, SARIF driver (`AIGENT-SECURITY` `1.3.0`), LSP, web dashboard, governance marker (`<!-- BEGIN AIGENT-SECURITY GOVERNANCE -->`), and upstream URL references from `TSAR` to `AIGENT-SECURITY`, introducing primary `AIGENT_SECURITY_CLAUDE_*` and `AIGENT_SECURITY_DIR` configuration variables while retaining backward-compatible fallbacks.
+- Synchronized package and manifest versions to `1.3.0` across `VERSION`, `manifest.yaml`, `pyproject.toml`, `tools/aigent-sec-cli/pyproject.toml`, `tools/aigent-sec-lsp/package.json`, `tools/aigent-sec-web/package.json`, and regenerated `llms-full.txt`.
+- Standardized the root repository license to the MIT License (`LICENSE`, `THIRD_PARTY_NOTICES.md`).
 
 ### Fixed
-- Hardened `tools/aigent-sec-conformance/verify_adoption.py` with explicit anti-loophole enforcement (rejecting README-only, landing-page-only, and directory-listing-only runs), stale/cached content freshness checks, honest `OptionalCheck(available=False, executed=False)` reporting in web-only runtimes, and real subprocess execution of `runner.py` and `consultation_verifier.py` in local checkouts.
-- Expanded `tests/test_experiment_regressions.py` to 18 tests including full 10-model adversarial validation fixtures.
-- Added explicit anti-loophole and freshness rules to the `README.md` AI agent adoption protocol.
+- Isolated checksum-verified OPA downloads in `.github/workflows/test.yml` and `.github/workflows/release-gates.yml` to `$RUNNER_TEMP` with `trap` exit cleanup so CI artifacts never contaminate repository self-scans, and scoped `.terraform` pruning strictly to generated `providers/`, `modules/`, and `plugins/` subdirectories inside verified Terraform module directories while keeping `.tf`, `.terraform.lock.hcl`, and cached `.tfstate` files scanned.
+- Hardened `tools/aigent-sec-conformance/verify_adoption.py` with anti-loophole, freshness, and honest web-only `OptionalCheck(available=False, executed=False)` reporting, and wired `tests/test_p0_security_remediation.py` into native `windows-latest` CI.
+
+### Compatibility & Known Limitations
+- Legacy CLI entry points (`tsar`, `tsar-claude-hook`, `tsar-lsp`), PyPI distribution identifiers (`tsar-cli`, `tsar-governance`), `tsar/...` v1 JSON/SARIF wire namespaces, `TSAR_*` environment variable fallbacks, `.tsar/` local state paths, and active `TSAR-Main-Protection` GitHub ruleset check-run names (`TSAR Self-Test`, `TSAR Validate Rules`, `TSAR Orchestrator`) remain intact for backward compatibility.
+- Passing repository tests and CI checks establish deterministic behavior only for the executed checks and tested inputs; they do not guarantee model instruction compliance, certify the absence of vulnerabilities, or constitute live AWS deployment verification of the optional `aws-worm-service` candidate.
 
 ## [1.2.0] — Stable Release, 2026-11-18
 

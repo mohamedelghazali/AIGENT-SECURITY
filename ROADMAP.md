@@ -8,8 +8,8 @@
 
 ## Current repository version
 
-The repository metadata and Python CLI currently identify the codebase as **1.1.1**.
-This is a patch-level version on the 1.x line. It must not be represented as
+The repository metadata and Python CLI currently identify the codebase as **1.3.0**.
+This is a minor version on the 1.x line. It must not be represented as
 v2.0.0: the v2.0 capabilities below remain proposed and are not implemented
 release criteria for the current codebase.
 

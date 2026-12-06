@@ -1,19 +1,19 @@
-# AIGENT-SECURITY Agent Governance Bundle (v1.2.0)
-# Bundle SHA-256: beb59fb16e94483b08317d47338cc19a528d13fcf8c1ff3401c3c31dec60578b
+# AIGENT-SECURITY Agent Governance Bundle (v1.3.0)
+# Bundle SHA-256: 76cf4e9132e5a1741c8d844b8c3985b50b5a13b3d23d8296f37bbbdbc141398c
 # Source files:
-#   - VERSION: 1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d
+#   - VERSION: 64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663
 #   - AGENTS.md: 69a9e55ba5fca1bc8e541cdc5810ebd817ba4cc6640c02b87e291961c0338208
 #   - system/CORE_DIRECTIVE.md: 82b8c89786a1d00e270c28715271ce1767fa9e85dfdf244f80b27c07539de547
 #   - system/DO_NOT_GENERATE.md: d245072a306ba9cf0db3cd279f4d81f12c68909de628e2ca2db82154cfadd9b4
 #   - system/ENFORCEMENT_LEVELS.md: a9cb2818a9889fa763fa16b2907dc8d30f3bda634a42fa78ba45536617726f23
 #   - system/LIFECYCLE.md: 53e5575d952103f1ce132790f780053387d7ca0b083cdd31cb2cd5386837b7cf
-#   - manifest.yaml: e74202604fbd4183ca071b92641eb2196525c167d51b21f165a9952c971d2c51
+#   - manifest.yaml: 1abb31dcb79c59c373d76c8c86956bacee690ef6b1ef3bf9e5d9162680a44706
 
 ---
-<!-- BEGIN VERSION (sha256:1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d) -->
+<!-- BEGIN VERSION (sha256:64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663) -->
 # File: VERSION
 
-1.2.0
+1.3.0
 <!-- END VERSION -->
 
 <!-- BEGIN AGENTS.md (sha256:69a9e55ba5fca1bc8e541cdc5810ebd817ba4cc6640c02b87e291961c0338208) -->
@@ -153,11 +153,11 @@ The current `manifest.yaml` sets `lifecycle.fail_closed: true` and `enforcement.
 - Advisory handling is permitted only if a current trusted manifest explicitly enables it by setting `allow_advisory_fallback: true` and `fail_closed: false`; mark all affected output for manual security review. High-impact systems remain subject to Strict mode.
 <!-- END system/LIFECYCLE.md -->
 
-<!-- BEGIN manifest.yaml (sha256:e74202604fbd4183ca071b92641eb2196525c167d51b21f165a9952c971d2c51) -->
+<!-- BEGIN manifest.yaml (sha256:1abb31dcb79c59c373d76c8c86956bacee690ef6b1ef3bf9e5d9162680a44706) -->
 # File: manifest.yaml
 
-version: "1.2.0"
-last_updated: "2026-11-18"
+version: "1.3.0"
+last_updated: "2026-12-06"
 schema: "tsar/v1"
 repository: "https://github.com/mohamedelghazali/AIGENT-SECURITY"
 
