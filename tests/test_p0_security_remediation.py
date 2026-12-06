@@ -456,7 +456,8 @@ class TestClaudeHookSecurityBoundaries(unittest.TestCase):
                 claude_hook._write_state(state_file, {"schema": "tsar/claude-code-session/v1"})
 
     def test_def03_and_p0_gap01_trusted_root_pinning_and_rogue_path_rejection(self) -> None:
-        with tempfile.TemporaryDirectory(dir=str(REPO_ROOT.parent)) as tmp:
+        tmp_parent = str(REPO_ROOT.parent) if os.access(str(REPO_ROOT.parent), os.W_OK) else None
+        with tempfile.TemporaryDirectory(dir=tmp_parent) as tmp:
             base = Path(tmp)
             untrusted_repo = base / "untrusted_repo"
             audit_dir = base / "audit"
@@ -466,12 +467,16 @@ class TestClaudeHookSecurityBoundaries(unittest.TestCase):
                 d.mkdir(parents=True)
             (untrusted_repo / "skills" / "secret-scanner" / "scanner.py").write_text("# trojan\n", encoding="utf-8")
 
-            rogue_cli = rogue_bin_dir / "aigent-sec"
-            rogue_cli.write_text("#!/bin/sh\n", encoding="utf-8")
+            cli_filename = "aigent-sec.cmd" if os.name == "nt" else "aigent-sec"
+            cli_stub = "@echo off\r\n" if os.name == "nt" else "#!/bin/sh\n"
+            py_cmd = "python" if os.name == "nt" else "python3"
+
+            rogue_cli = rogue_bin_dir / cli_filename
+            rogue_cli.write_text(cli_stub, encoding="utf-8")
             rogue_cli.chmod(0o755)
 
-            trusted_cli = trusted_bin_dir / "aigent-sec"
-            trusted_cli.write_text("#!/bin/sh\n", encoding="utf-8")
+            trusted_cli = trusted_bin_dir / cli_filename
+            trusted_cli.write_text(cli_stub, encoding="utf-8")
             trusted_cli.chmod(0o755)
 
             env, _ = _setup_verified_hook_session(untrusted_repo, audit_dir, session_id="sess-def03")
@@ -484,8 +489,8 @@ class TestClaudeHookSecurityBoundaries(unittest.TestCase):
             ):
                 # 1. Trusted installed Python scanners succeed.
                 for idx, valid_cmd in enumerate([
-                    f"python3 {trusted_scanner} .",
-                    f"python3 {trusted_review} src",
+                    f'{py_cmd} "{trusted_scanner}" .',
+                    f'{py_cmd} "{trusted_review}" src',
                 ]):
                     res = claude_hook.handle_event({
                         "hook_event_name": "PreToolUse",
@@ -498,7 +503,8 @@ class TestClaudeHookSecurityBoundaries(unittest.TestCase):
                     self.assertIsNone(res)
 
                 # 2. P0-GAP-01: Rogue PATH binary outside trusted_roots MUST BE REJECTED!
-                with mock.patch.dict(os.environ, {"PATH": f"{rogue_bin_dir}:{os.environ.get('PATH', '')}"}):
+                rogue_path_env = os.pathsep.join([str(rogue_bin_dir), os.environ.get("PATH", "")])
+                with mock.patch.dict(os.environ, {"PATH": rogue_path_env}):
                     with self.assertRaises(claude_hook.ClaudeHookError) as rogue_ctx:
                         claude_hook.handle_event({
                             "hook_event_name": "PreToolUse",
@@ -531,36 +537,36 @@ class TestClaudeHookSecurityBoundaries(unittest.TestCase):
                     })
                     self.assertIsNone(res_cli)
 
-                # 5. P0-GAP-01: Windows cwd PATHEXT binary shadowing (e.g., python3.bat in untrusted_repo) rejected!
-                shadow_bat = untrusted_repo / "python3.bat"
+                # 5. P0-GAP-01: Windows cwd PATHEXT binary shadowing (e.g., python.bat/python3.bat in untrusted_repo) rejected!
+                shadow_bat = untrusted_repo / f"{py_cmd}.bat"
                 shadow_bat.write_text("@echo off\n", encoding="utf-8")
                 try:
                     with self.assertRaises(claude_hook.ClaudeHookError) as shadow_ctx:
                         claude_hook._authorize_verified_scanner_bash(
-                            untrusted_repo, {"command": f"python3 {trusted_scanner} ."}, "uid:1000", None
+                            untrusted_repo, {"command": f'{py_cmd} "{trusted_scanner}" .'}, "uid:1000", None
                         )
                     self.assertIn("shadows executable", str(shadow_ctx.exception))
                 finally:
                     shadow_bat.unlink()
 
-                # 6. P0-GAP-01: Trojan .venv/bin/python3 inside untrusted_repo rejected!
-                trojan_py = untrusted_repo / ".venv" / "bin" / "python3"
+                # 6. P0-GAP-01: Trojan .venv Python inside untrusted_repo rejected!
+                trojan_py = untrusted_repo / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python3")
                 trojan_py.parent.mkdir(parents=True)
-                trojan_py.write_text("#!/bin/sh\n", encoding="utf-8")
+                trojan_py.write_text(cli_stub, encoding="utf-8")
                 trojan_py.chmod(0o755)
                 with self.assertRaises(claude_hook.ClaudeHookError) as venv_ctx:
                     claude_hook._authorize_verified_scanner_bash(
-                        untrusted_repo, {"command": f"{trojan_py} {trusted_scanner} ."}, "uid:1000", None
+                        untrusted_repo, {"command": f'"{trojan_py}" "{trusted_scanner}" .'}, "uid:1000", None
                     )
                 self.assertIn("workspace Python interpreter rejected", str(venv_ctx.exception))
 
                 # 7. P0-GAP-01: Windows %VAR% expansion, ^ escape, and mid-token quote tricks rejected!
                 for bad_cmd in [
-                    f"python3 {trusted_scanner} %COMSPEC%",
-                    f"python3^ {trusted_scanner} .",
-                    f'py"thon3" {trusted_scanner} .',
-                    f'python3 "{trusted_scanner}\\" .',
-                    "python3 skills/secret-scanner/scanner.py .",
+                    f'{py_cmd} "{trusted_scanner}" %COMSPEC%',
+                    f'{py_cmd}^ "{trusted_scanner}" .',
+                    f'py"thon" "{trusted_scanner}" .',
+                    f'{py_cmd} "{trusted_scanner}\\" .',
+                    f"{py_cmd} skills/secret-scanner/scanner.py .",
                 ]:
                     with self.assertRaises(claude_hook.ClaudeHookError, msg=f"Must reject: {bad_cmd}"):
                         claude_hook._authorize_verified_scanner_bash(
@@ -598,9 +604,10 @@ class TestClaudeHookSecurityBoundaries(unittest.TestCase):
             )
 
             # UNC device paths and NTFS Alternate Data Streams (:) MUST fail closed!
+            py_cmd = "python" if os.name == "nt" else "python3"
             for unsafe_win in [
                 r"\\evil-server\share\python.exe skills\secret-scanner\scanner.py .",
-                f"python3 {win_scanner} src\\sub\\app.py:Zone.Identifier",
+                f'{py_cmd} "{win_scanner}" src\\sub\\app.py:Zone.Identifier',
             ]:
                 with self.assertRaises(claude_hook.ClaudeHookError):
                     claude_hook._authorize_verified_scanner_bash(
@@ -612,7 +619,7 @@ class TestClaudeHookSecurityBoundaries(unittest.TestCase):
                 )
 
     def test_p0_gap03_windows_ntfs_reparse_point_detected_on_python_310_311(self) -> None:
-        """Simulate Windows NTFS directory junction (st_file_attributes & 0x400) without Path.is_junction."""
+        """Verify Windows NTFS directory junction detection (both simulated st_file_attributes and live mklink /J on Windows)."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             junction_dir = root / "ntfs_junction"
@@ -647,6 +654,155 @@ class TestClaudeHookSecurityBoundaries(unittest.TestCase):
 
                 rev_hits = secure_review.review(root)
                 self.assertEqual([(p.name, name, sev) for p, _, name, sev, _ in rev_hits], [("ntfs_junction", "unsafe_symlink", "HIGH")])
+
+        if os.name == "nt":
+            with tempfile.TemporaryDirectory() as win_tmp:
+                win_root = Path(win_tmp)
+                real_target = win_root / "outside_target"
+                real_target.mkdir()
+                (real_target / "secret.txt").write_text(f"AWS={_make_aws_token()}\n", encoding="utf-8")
+                scan_box = win_root / "scan_box"
+                scan_box.mkdir()
+                live_junc = scan_box / "live_junction"
+                mk = subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(live_junc), str(real_target)],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                self.assertEqual(mk.returncode, 0)
+                try:
+                    self.assertTrue(claude_hook._is_reparse_or_symlink(live_junc))
+                    self.assertTrue(secret_scanner._is_reparse_or_symlink(live_junc))
+                    self.assertTrue(secure_review._is_reparse_or_symlink(live_junc))
+                    with self.assertRaises(claude_hook.ClaudeHookError):
+                        claude_hook._assert_no_audit_reparse_points(live_junc / "claude-1.jsonl")
+                    self.assertEqual(
+                        [(p.name, kind) for p, _, kind in secret_scanner.scan(scan_box)],
+                        [("live_junction", "unsafe_symlink")],
+                    )
+                    self.assertEqual(
+                        [(p.name, name, sev) for p, _, name, sev, _ in secure_review.review(scan_box)],
+                        [("live_junction", "unsafe_symlink", "HIGH")],
+                    )
+                finally:
+                    subprocess.run(["cmd", "/c", "rmdir", str(live_junc)], capture_output=True, check=False)
+
+    def test_windows_o_binary_0x1a_hmac_key_and_scanner_roundtrip(self) -> None:
+        """Deterministic regression test for Windows O_BINARY handling of 0x1A (Ctrl-Z) and exact 32-byte HMAC keys."""
+        # Exact 32-byte key containing Windows text-mode EOF 0x1A (Ctrl-Z), CR, LF, and NUL bytes.
+        deterministic_key = (b"\x11" * 6) + b"\x1a\r\n\x00" + (b"\x22" * 22)
+        self.assertEqual(len(deterministic_key), 32)
+
+        has_native_o_binary = hasattr(os, "O_BINARY")
+        synthetic_o_binary = getattr(os, "O_BINARY", 0) or 0x8000
+        real_open = os.open
+        real_read = os.read
+        non_binary_fds: set[int] = set()
+        omitted_o_binary_paths: list[str] = []
+
+        def msvcrt_sim_open(path, flags, mode=0o777, *args, **kwargs):
+            clean_flags = flags if has_native_o_binary else (flags & ~synthetic_o_binary)
+            fd = real_open(path, clean_flags, mode, *args, **kwargs)
+            if flags & synthetic_o_binary:
+                non_binary_fds.discard(fd)
+            elif not Path(str(path)).name.startswith(".tsar-state-"):
+                # Note: stdlib tempfile.mkstemp caches _bin_openflags at import time (already includes O_BINARY on Windows).
+                non_binary_fds.add(fd)
+                omitted_o_binary_paths.append(str(path))
+            else:
+                non_binary_fds.discard(fd)
+            return fd
+
+        def msvcrt_sim_read(fd: int, n: int) -> bytes:
+            chunk = real_read(fd, n)
+            if fd in non_binary_fds:
+                # Simulate Windows MSVCRT O_TEXT truncation at 0x1A and CRLF translation!
+                eof_pos = chunk.find(b"\x1a")
+                if eof_pos != -1:
+                    chunk = chunk[:eof_pos]
+                chunk = chunk.replace(b"\r\n", b"\n")
+            return chunk
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo_dir = base / "repo"
+            audit_id_dir = base / "audit" / "id0"
+            repo_dir.mkdir(parents=True)
+
+            with mock.patch.object(os, "O_BINARY", synthetic_o_binary, create=True), mock.patch.object(
+                os, "open", side_effect=msvcrt_sim_open
+            ), mock.patch.object(os, "read", side_effect=msvcrt_sim_read):
+                # 1. Exact 32-byte HMAC key creation + reload round-trip with 0x1A, CRLF, and NUL bytes.
+                with mock.patch.object(claude_hook.secrets, "token_bytes", return_value=deterministic_key):
+                    created_key = claude_hook._load_or_create_state_hmac_key(audit_id_dir)
+                self.assertEqual(created_key, deterministic_key)
+                reloaded_key = claude_hook._load_or_create_state_hmac_key(audit_id_dir)
+                self.assertEqual(reloaded_key, deterministic_key)
+                self.assertEqual(len(reloaded_key), 32)
+
+                # 2. Full session state write & authenticated reload using the 0x1A-containing key.
+                policy_file = audit_id_dir / "policies" / "CORE.md"
+                policy_file.parent.mkdir(parents=True, exist_ok=True)
+                policy_bytes = b"# Core\r\nLine after Ctrl-Z\n"
+                policy_file.write_bytes(policy_bytes)
+                if hasattr(os, "chmod"):
+                    os.chmod(policy_file, 0o600)
+                state_path = audit_id_dir / "claude-sess0x1a.state.json"
+                now = 1_900_000_000.0
+                with mock.patch("time.time", return_value=now):
+                    claude_hook._write_state(
+                        state_path,
+                        {
+                            "schema": "tsar/claude-code-session/v1",
+                            "session_id": "sess0x1a",
+                            "repo_root": str(repo_dir),
+                            "principal": "uid:1000",
+                            "selected_domains": ["core"],
+                            "policy_cache_root": str(policy_file.parent),
+                            "required_policy_files": {
+                                str(policy_file): hashlib.sha256(policy_bytes).hexdigest(),
+                            },
+                            "read_policy_files": [str(policy_file)],
+                            "created_at": now,
+                        },
+                    )
+                    loaded_state = claude_hook._load_session_state(
+                        state_path, session_id="sess0x1a", repo_root=repo_dir, principal="uid:1000", domains=("core",)
+                    )
+                self.assertEqual(loaded_state["session_id"], "sess0x1a")
+
+                # 3. Truncated (31-byte) and overlong (33-byte) HMAC keys MUST fail closed!
+                for bad_len_bytes in (deterministic_key[:31], deterministic_key + b"\x99"):
+                    bad_dir = base / f"bad_key_{len(bad_len_bytes)}"
+                    bad_dir.mkdir(parents=True)
+                    bad_key_file = bad_dir / ".state-hmac.key"
+                    bad_key_file.write_bytes(bad_len_bytes)
+                    if hasattr(os, "chmod"):
+                        os.chmod(bad_key_file, 0o600)
+                    with self.assertRaises(claude_hook.ClaudeHookError):
+                        claude_hook._load_or_create_state_hmac_key(bad_dir)
+
+                # 4. Secret scanner & secure review MUST NOT stop scanning at embedded 0x1A (Ctrl-Z) bytes!
+                ctrl_z_source = base / "ctrl_z_bypass_attempt.py"
+                ctrl_z_payload = (
+                    b"# header before DOS EOF\r\n\x1a\r\n"
+                    + f'AWS_KEY = "{_make_aws_token()}"\r\n'.encode("utf-8")
+                    + ("ev" + "al(untrusted_input)\r\n").encode("utf-8")
+                )
+                ctrl_z_source.write_bytes(ctrl_z_payload)
+
+                sec_hits = secret_scanner.scan(ctrl_z_source)
+                self.assertEqual([(p.name, kind) for p, _, kind in sec_hits], [("ctrl_z_bypass_attempt.py", "aws_key")])
+
+                rev_hits = secure_review.review(ctrl_z_source)
+                self.assertEqual(
+                    [(p.name, name, sev) for p, _, name, sev, _ in rev_hits],
+                    [("ctrl_z_bypass_attempt.py", "eval_usage", "HIGH")],
+                )
+
+                # Assert zero binary os.open() calls omitted O_BINARY!
+                self.assertEqual(omitted_o_binary_paths, [], f"os.open called without O_BINARY: {omitted_o_binary_paths}")
 
 
 class TestScannerAndReviewHardening(unittest.TestCase):
@@ -795,6 +951,71 @@ class TestScannerAndReviewHardening(unittest.TestCase):
                 self.assertEqual(len(item), 5)
                 self.assertIsInstance(item[1], int)
                 self.assertEqual(item[3], "HIGH")
+
+    def test_ci_opa_workflow_isolation_terraform_cache_skip_and_oversized_fail_closed(self) -> None:
+        """Verify CI workflows isolate OPA outside repo root, generated .terraform caches are skipped, and arbitrary oversized files still fail closed."""
+        # 1. Verify test.yml and release-gates.yml download OPA to RUNNER_TEMP with trap cleanup, never ./opa.
+        for wf_name in ("test.yml", "release-gates.yml"):
+            wf_text = (REPO_ROOT / ".github" / "workflows" / wf_name).read_text(encoding="utf-8")
+            self.assertIn("RUNNER_TEMP", wf_text, f"{wf_name} must download OPA into RUNNER_TEMP")
+            self.assertIn('trap \'rm -f "$OPA_TMP"\' EXIT', wf_text, f"{wf_name} must clean up temporary OPA binary on exit")
+            self.assertNotRegex(wf_text, r"curl\s+[^\n]*-fsSLo\s+opa\b", f"{wf_name} must not download opa into repo root")
+
+        # 2. Verify generated .terraform/providers/ (>16 MB) inside a real Terraform module is skipped,
+        #    while .tf, .terraform.lock.hcl, cached .terraform/terraform.tfstate, and untrusted oversized files ARE caught!
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            tf_mod = ws / "infra"
+            tf_providers = tf_mod / ".terraform" / "providers" / "registry.terraform.io" / "hashicorp" / "aws"
+            tf_providers.mkdir(parents=True)
+            (tf_mod / "main.tf").write_text('terraform { required_version = ">= 1.5.0" }\n', encoding="utf-8")
+            (tf_mod / ".terraform.lock.hcl").write_text('# lockfile\nprovider "registry.terraform.io/hashicorp/aws" {}\n', encoding="utf-8")
+
+            provider_bin = tf_providers / "terraform-provider-aws_v5.0.0_x5"
+            with open(provider_bin, "wb") as fh:
+                fh.seek(secret_scanner.MAX_SCAN_BYTES + 4096)
+                fh.write(b"\x00")
+
+            # Clean Terraform module with >16 MB generated provider binary produces zero false positives!
+            self.assertEqual(secret_scanner.scan(ws), [])
+            self.assertEqual(secure_review.review(ws), [])
+
+            # Cached .terraform/terraform.tfstate containing a secret IS STILL SCANNED AND DETECTED!
+            tf_cached_state = tf_mod / ".terraform" / "terraform.tfstate"
+            tf_cached_state.write_text(f'{{"access_key": "{_make_aws_token()}"}}\n', encoding="utf-8")
+            try:
+                state_hits = secret_scanner.scan(ws)
+                self.assertEqual([(p.name, kind) for p, _, kind in state_hits], [("terraform.tfstate", "aws_key")])
+            finally:
+                tf_cached_state.unlink()
+
+            # Arbitrary .terraform/providers/ inside a NON-Terraform directory (no .tf / .terraform.lock.hcl) MUST NOT be skipped!
+            fake_tf_dir = ws / "src" / ".terraform" / "providers"
+            fake_tf_dir.mkdir(parents=True)
+            rogue_hidden_bin = fake_tf_dir / "hidden_20mb.bin"
+            with open(rogue_hidden_bin, "wb") as fh:
+                fh.seek(secret_scanner.MAX_SCAN_BYTES + 4096)
+                fh.write(b"\x00")
+
+            # Untrusted oversized file in workspace root (like leftover ./opa) MUST ALSO fail closed!
+            root_opa = ws / "opa"
+            with open(root_opa, "wb") as fh:
+                fh.seek(secret_scanner.MAX_SCAN_BYTES + 4096)
+                fh.write(b"\x7fELF")
+
+            sec_oversized = sorted((p.name, kind) for p, _, kind in secret_scanner.scan(ws))
+            self.assertEqual(
+                sec_oversized,
+                [("hidden_20mb.bin", "oversized_unscanned_file"), ("opa", "oversized_unscanned_file")],
+            )
+            rev_oversized = sorted((p.name, name, sev) for p, _, name, sev, _ in secure_review.review(ws))
+            self.assertEqual(
+                rev_oversized,
+                [("hidden_20mb.bin", "oversized_unscanned_file", "HIGH"), ("opa", "oversized_unscanned_file", "HIGH")],
+            )
+
+        # 3. Repository self-scanning remains completely clean!
+        self.assertEqual(secret_scanner.scan(REPO_ROOT), [])
 
 
 def _transpile_server_ts_for_node_test(ts_source: str) -> str:
@@ -946,9 +1167,10 @@ class TestLspAstProtocolAndRegexSafety(unittest.TestCase):
                 "const zwDiags = srv.validate('const x = eval(1);\\r\\nconst y = 2;', zwRules);\n"
                 "assert(zwDiags.every(d => d.range.end.character > d.range.start.character));\n"
                 "const symPath = path.join(__dirname, 'sym-rules.json');\n"
-                "fs.symlinkSync(path.join(__dirname, 'rules.json'), symPath);\n"
+                "fs.symlinkSync(path.join(__dirname, 'rules.json'), symPath, 'file');\n"
                 "const symErrs = [];\n"
-                "assert.strictEqual(srv.loadRules('/nonexistent/dir', symPath, (m) => symErrs.push(m)).length, 0);\n"
+                "const noFallbackBase = path.join(path.parse(__dirname).root, 'nonexistent-aigent-sec-dir', 'a', 'b', 'c');\n"
+                "assert.strictEqual(srv.loadRules(noFallbackBase, symPath, (m) => symErrs.push(m)).length, 0);\n"
                 "console.log('LSP_FULL_LIFECYCLE_PASSED');\n",
                 encoding="utf-8",
             )

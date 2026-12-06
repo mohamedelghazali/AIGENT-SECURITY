@@ -70,6 +70,7 @@ PATTERNS = [
 # Only prune non-source VCS/runtime caches relative to the scan root.
 # Never skip committed source/artifact directories such as vendor/, dist/, or build/.
 SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".mypy_cache", ".pytest_cache"}
+TERRAFORM_GENERATED_SUBDIRS = {"providers", "modules", "plugins"}
 MAX_SCAN_BYTES = 16_000_000
 
 
@@ -123,7 +124,7 @@ def _decode_content(raw: bytes) -> str:
 
 
 def _read_regular_file(file_path: Path) -> tuple[str | None, tuple[str, str] | None]:
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
         fd = os.open(str(file_path), flags)
     except OSError as exc:
@@ -157,6 +158,19 @@ def _read_regular_file(file_path: Path) -> tuple[str | None, tuple[str, str] | N
             pass
 
 
+def _is_terraform_module_dir(directory: Path) -> bool:
+    """Return True only when directory contains real Terraform configuration or lock files."""
+    try:
+        with os.scandir(str(directory)) as entries:
+            for entry in entries:
+                if entry.name == ".terraform.lock.hcl" or entry.name.endswith((".tf", ".tf.json")):
+                    if entry.is_file(follow_symlinks=False):
+                        return True
+    except OSError:
+        return False
+    return False
+
+
 def _iter_entries(root: Path):
     if _is_reparse_or_symlink(root):
         yield root, ("unsafe_symlink", "Target root must not be a symlink or junction.")
@@ -177,11 +191,18 @@ def _iter_entries(root: Path):
         current_path = Path(current_root)
         kept_dirs: list[str] = []
         for dirname in dirnames:
-            if dirname in SKIP_DIRS:
-                continue
             candidate_dir = current_path / dirname
             if _is_reparse_or_symlink(candidate_dir):
                 yield candidate_dir, ("unsafe_symlink", "Directory symlinks and junctions are rejected in scanned trees.")
+                continue
+            if dirname in SKIP_DIRS:
+                continue
+            if (
+                current_path.name == ".terraform"
+                and dirname in TERRAFORM_GENERATED_SUBDIRS
+                and not _is_reparse_or_symlink(current_path)
+                and _is_terraform_module_dir(current_path.parent)
+            ):
                 continue
             kept_dirs.append(dirname)
         dirnames[:] = kept_dirs

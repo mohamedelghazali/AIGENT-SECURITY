@@ -155,7 +155,7 @@ def _load_managed_config() -> Mapping[str, Any] | None:
             raise ClaudeHookError("Managed hook configuration must be owned by root (uid 0)")
         if st.st_mode & 0o022:
             raise ClaudeHookError("Managed hook configuration must not be group- or world-writable")
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
         fd = os.open(str(candidate), flags)
         try:
@@ -320,7 +320,7 @@ def _secure_prepare_dir(directory: Path) -> None:
 
 def _read_regular_file_bytes(path: Path, *, max_bytes: int = 4_000_000) -> bytes:
     _assert_no_audit_reparse_points(path)
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
         fd = os.open(str(path), flags)
     except OSError as exc:
@@ -358,12 +358,12 @@ def _load_or_create_state_hmac_key(audit_identity_dir: Path) -> bytes:
     _secure_prepare_dir(audit_identity_dir)
     key_path = audit_identity_dir / ".state-hmac.key"
     _assert_no_audit_reparse_points(key_path)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
         fd = os.open(str(key_path), flags, 0o600)
     except FileExistsError:
         raw = _read_regular_file_bytes(key_path, max_bytes=128)
-        if len(raw) < 32:
+        if len(raw) != 32:
             raise ClaudeHookError("TSAR session HMAC key is truncated or invalid")
         return raw
     except OSError as exc:
@@ -401,12 +401,12 @@ def _write_state(path: Path, state: Mapping[str, Any]) -> None:
     key = _load_or_create_state_hmac_key(path.parent)
     signed_state = dict(state)
     signed_state["state_hmac"] = _compute_state_hmac(key, signed_state)
-    payload = json.dumps(signed_state, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+    payload = (json.dumps(signed_state, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
     fd, temporary = tempfile.mkstemp(prefix=".tsar-state-", dir=str(path.parent))
     try:
         if hasattr(os, "fchmod"):
             os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        with os.fdopen(fd, "wb") as stream:
             fd = -1
             stream.write(payload)
             stream.flush()
@@ -489,7 +489,7 @@ def _prepare_policy_cache(
             if hashlib.sha256(existing_bytes).hexdigest() != digest:
                 raise ClaudeHookError(f"Existing policy cache file is modified: {relative}")
         else:
-            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
             fd = os.open(str(destination), flags, 0o600)
             with os.fdopen(fd, "wb") as stream:
                 stream.write(raw)
@@ -686,7 +686,7 @@ def _audit_file(
 def _append_audit(path: Path, event: Mapping[str, Any]) -> None:
     _secure_prepare_dir(path.parent)
     _assert_no_audit_reparse_points(path)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     fd = os.open(str(path), flags, 0o600)
     try:
         st = os.fstat(fd)
