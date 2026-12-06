@@ -30,7 +30,7 @@ def main() -> None:
     if len(wheels) != 1 or len(sdists) != 1:
         raise SystemExit(f"Expected exactly one wheel and one sdist; found wheels={wheels}, sdists={sdists}")
 
-    required_modules = {"tsar.py", "lifecycle_anchor.py", "lifecycle_evidence.py"}
+    required_modules = {"tsar.py", "audit_engine.py", "lifecycle_anchor.py", "lifecycle_evidence.py"}
     dist_info = f"tsar_cli-{version}.dist-info"
     with zipfile.ZipFile(wheels[0]) as wheel:
         names = set(wheel.namelist())

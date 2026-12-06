@@ -4,11 +4,14 @@
 Blocks on detected credentials with O_NOFOLLOW regular-file enforcement,
 unconditional symlink/FIFO blocking, UTF-16/UTF-32 BOM & heuristic decoding,
 fail-closed oversized file reporting, scan-root-relative cache pruning, JSON/dict
-secret-context matching, and URL userinfo/query/fragment/webhook scanning.
+secret-context matching, URL userinfo/query/fragment/webhook scanning,
+redacted evidence provenance, and terminal control-character sanitization.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 import errno
+import hashlib
 import math
 import os
 from pathlib import Path
@@ -36,6 +39,20 @@ PATTERNS = {
     "jwt": re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
 }
 
+BLOCKER_KINDS = {
+    "unsafe_symlink",
+    "unsafe_special_file",
+    "unreadable_file",
+    "oversized_unscanned_file",
+}
+
+MEDIUM_CONFIDENCE_KINDS = {
+    "high_entropy",
+    "url_query_secret",
+    "url_fragment_secret",
+    "url_webhook_secret",
+}
+
 # Only prune non-source VCS/runtime caches relative to the scan root.
 # Never skip committed source/artifact directories such as vendor/, dist/, or build/.
 SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".mypy_cache", ".pytest_cache"}
@@ -61,15 +78,44 @@ PLACEHOLDER_VALUE_RE = re.compile(
     re.IGNORECASE,
 )
 
+_WIN_FILE_ATTRIBUTE_REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
+
+
+@dataclass(frozen=True)
+class SecretFinding:
+    file_path: Path
+    rel_path: str
+    line: int
+    kind: str
+    fingerprint: str
+    verdict: str
+    confidence: str
+    cwe: str
+    redacted_snippet: str
+    file_sha256: str | None
+    total_lines: int
+
+
+def _escape_diag(text: str) -> str:
+    """Escape control and Unicode bidi/format characters in diagnostic output."""
+    out: list[str] = []
+    for ch in text:
+        code = ord(ch)
+        if code <= 0x1F or 0x7F <= code <= 0x9F or code in {
+            0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+            0x2066, 0x2067, 0x2068, 0x2069,
+        }:
+            out.append(f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
 
 def entropy(value: str) -> float:
     if not value:
         return 0.0
     counts = {char: value.count(char) for char in set(value)}
     return -sum((count / len(value)) * math.log2(count / len(value)) for count in counts.values())
-
-
-_WIN_FILE_ATTRIBUTE_REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
 
 
 def _is_reparse_or_symlink(path: Path) -> bool:
@@ -118,20 +164,20 @@ def _decode_content(raw: bytes) -> str:
         return raw.decode("latin-1")
 
 
-def _read_regular_file(file_path: Path) -> tuple[str | None, str | None]:
+def _read_regular_file_with_digest(file_path: Path) -> tuple[str | None, str | None, str | None]:
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
         fd = os.open(str(file_path), flags)
     except OSError as exc:
         if exc.errno == getattr(errno, "ELOOP", None):
-            return None, "unsafe_symlink"
-        return None, "unreadable_file"
+            return None, "unsafe_symlink", None
+        return None, "unreadable_file", None
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
-            return None, "unsafe_special_file"
+            return None, "unsafe_special_file", None
         if st.st_size > MAX_SCAN_BYTES:
-            return None, "oversized_unscanned_file"
+            return None, "oversized_unscanned_file", None
         chunks: list[bytes] = []
         remaining = MAX_SCAN_BYTES + 1
         while remaining > 0:
@@ -142,15 +188,21 @@ def _read_regular_file(file_path: Path) -> tuple[str | None, str | None]:
             remaining -= len(block)
         raw = b"".join(chunks)
         if len(raw) > MAX_SCAN_BYTES:
-            return None, "oversized_unscanned_file"
-        return _decode_content(raw), None
+            return None, "oversized_unscanned_file", None
+        digest = hashlib.sha256(raw).hexdigest()
+        return _decode_content(raw), None, digest
     except OSError:
-        return None, "unreadable_file"
+        return None, "unreadable_file", None
     finally:
         try:
             os.close(fd)
         except OSError:
             pass
+
+
+def _read_regular_file(file_path: Path) -> tuple[str | None, str | None]:
+    content, err, _ = _read_regular_file_with_digest(file_path)
+    return content, err
 
 
 def _is_terraform_module_dir(directory: Path) -> bool:
@@ -186,7 +238,7 @@ def _iter_entries(root: Path):
     for current_root, dirnames, filenames in os.walk(str(root), topdown=True, followlinks=False):
         current_path = Path(current_root)
         kept_dirs: list[str] = []
-        for dirname in dirnames:
+        for dirname in sorted(dirnames):
             candidate_dir = current_path / dirname
             if _is_reparse_or_symlink(candidate_dir):
                 # Reject all symlinks/junctions (including symlinks disguised as SKIP_DIRS or .terraform).
@@ -204,7 +256,7 @@ def _iter_entries(root: Path):
             kept_dirs.append(dirname)
         dirnames[:] = kept_dirs
 
-        for filename in filenames:
+        for filename in sorted(filenames):
             candidate_file = current_path / filename
             if _is_reparse_or_symlink(candidate_file):
                 yield candidate_file, "unsafe_symlink"
@@ -280,19 +332,108 @@ def _scan_url_secrets(line: str) -> list[str]:
     return hits
 
 
-def scan(path: Path):
-    findings = []
+def _redact_secret_line(line: str, kind: str) -> str:
+    """Redact secret material while keeping assignment/key structure for safe evidence."""
+    stripped = line.strip()
+    if kind in PATTERNS:
+        redacted = PATTERNS[kind].sub(f"<REDACTED:{kind}>", stripped)
+    else:
+        redacted = URL_RE.sub("<REDACTED:url_secret>", stripped)
+        redacted = TOKEN_RE.sub("<REDACTED:token>", redacted)
+    return _escape_diag(redacted[:200]) if redacted else f"<REDACTED:{kind}>"
+
+
+def _secret_fingerprint(rel_path: str, kind: str, redacted_context: str) -> str:
+    safe_rel = re.sub(r"[^A-Za-z0-9._/+-]", "_", rel_path)
+    digest = hashlib.sha256(f"secret|{rel_path}|{kind}|{redacted_context}".encode("utf-8")).hexdigest()[:12]
+    return f"aigent.secret.{safe_rel}.{kind}.{digest}"
+
+
+def _normalize_rel_path(root: Path, file_path: Path) -> str:
+    try:
+        if root.is_file() or file_path == root:
+            return file_path.name
+        return file_path.relative_to(root).as_posix()
+    except ValueError:
+        return file_path.name
+
+
+def _in_scope(rel_path: str, scope_paths: list[str] | None) -> bool:
+    if not scope_paths:
+        return True
+    for scope in scope_paths:
+        cleaned = scope.strip().strip("/")
+        if not cleaned or cleaned == ".":
+            return True
+        if rel_path == cleaned or rel_path.startswith(f"{cleaned}/"):
+            return True
+    return False
+
+
+def scan_detailed(
+    path: Path,
+    *,
+    scope_paths: list[str] | None = None,
+) -> tuple[list[SecretFinding], list[str]]:
+    """Return (detailed_findings, out_of_scope_rel_paths) with stable fingerprints."""
+    detailed: list[SecretFinding] = []
+    out_of_scope: list[str] = []
+    seen_fingerprints: set[str] = set()
+
+    def _emit(
+        file_path: Path,
+        rel_path: str,
+        line_no: int,
+        kind: str,
+        raw_line: str,
+        file_sha256: str | None,
+        total_lines: int,
+    ) -> None:
+        redacted = _redact_secret_line(raw_line, kind) if raw_line else f"<BLOCKER:{kind}>"
+        fp = _secret_fingerprint(rel_path, kind, redacted)
+        if fp in seen_fingerprints:
+            fp = _secret_fingerprint(rel_path, kind, f"{redacted}#{len(seen_fingerprints)}")
+        seen_fingerprints.add(fp)
+        is_blocker = kind in BLOCKER_KINDS
+        verdict = "needs_validation" if is_blocker else "confirmed"
+        confidence = (
+            "low"
+            if is_blocker
+            else ("medium" if kind in MEDIUM_CONFIDENCE_KINDS else "high")
+        )
+        cwe = "CWE-693" if is_blocker else "CWE-798"
+        detailed.append(
+            SecretFinding(
+                file_path=file_path,
+                rel_path=rel_path,
+                line=max(1, line_no),
+                kind=kind,
+                fingerprint=fp,
+                verdict=verdict,
+                confidence=confidence,
+                cwe=cwe,
+                redacted_snippet=redacted,
+                file_sha256=file_sha256,
+                total_lines=max(1, total_lines),
+            )
+        )
+
     for file_path, precheck_error in _iter_entries(path):
+        rel_path = _normalize_rel_path(path, file_path)
+        if not _in_scope(rel_path, scope_paths):
+            out_of_scope.append(rel_path)
+            continue
         if precheck_error is not None:
-            findings.append((file_path, 1, precheck_error))
+            _emit(file_path, rel_path, 1, precheck_error, "", None, 1)
             continue
 
-        content, read_error = _read_regular_file(file_path)
+        content, read_error, digest = _read_regular_file_with_digest(file_path)
         if read_error is not None or content is None:
-            findings.append((file_path, 1, read_error or "unreadable_file"))
+            _emit(file_path, rel_path, 1, read_error or "unreadable_file", "", None, 1)
             continue
 
         lines = content.splitlines()
+        total_lines = max(1, len(lines))
         matched_line_kinds: set[tuple[int, str]] = set()
         for name, pattern in PATTERNS.items():
             for match in pattern.finditer(content):
@@ -303,7 +444,7 @@ def scan(path: Path):
                 key = (line_no, name)
                 if key not in matched_line_kinds:
                     matched_line_kinds.add(key)
-                    findings.append((file_path, line_no, name))
+                    _emit(file_path, rel_path, line_no, name, line, digest, total_lines)
 
         for line_no, line in enumerate(lines, 1):
             if _is_known_test_fixture(file_path, line):
@@ -319,7 +460,7 @@ def scan(path: Path):
                 key = (line_no, url_kind)
                 if key not in matched_line_kinds:
                     matched_line_kinds.add(key)
-                    findings.append((file_path, line_no, url_kind))
+                    _emit(file_path, rel_path, line_no, url_kind, line, digest, total_lines)
 
             without_urls = URL_RE.sub(" ", line)
             if not SECRET_CONTEXT_RE.search(without_urls):
@@ -329,19 +470,24 @@ def scan(path: Path):
                     key = (line_no, "high_entropy")
                     if key not in matched_line_kinds:
                         matched_line_kinds.add(key)
-                        findings.append((file_path, line_no, "high_entropy"))
-    return findings
+                        _emit(file_path, rel_path, line_no, "high_entropy", line, digest, total_lines)
+    return detailed, sorted(set(out_of_scope))
+
+
+def scan(path: Path):
+    detailed, _ = scan_detailed(path)
+    return [(item.file_path, item.line, item.kind) for item in detailed]
 
 
 def main() -> int:
     target = Path(sys.argv[1] if len(sys.argv) > 1 else ".").expanduser()
     if not target.exists() and not _is_reparse_or_symlink(target):
-        print(f"ERROR: path does not exist: {target}", file=sys.stderr)
+        print(f"ERROR: path does not exist: {_escape_diag(str(target))}", file=sys.stderr)
         return 2
     hits = scan(target)
     if hits:
         for file_path, line_no, kind in hits:
-            print(f"BLOCK: {file_path}:{line_no} [{kind}]")
+            print(f"BLOCK: {_escape_diag(str(file_path))}:{line_no} [{kind}]")
         return 1
     print("OK: no secrets detected")
     return 0

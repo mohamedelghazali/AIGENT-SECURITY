@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIGENT-SECURITY CLI: scan, inventory, init, lint, version, threat-model, report, drift."""
+"""AIGENT-SECURITY CLI: scan, audit, audit-verify, inventory, init, lint, version, threat-model, report, drift."""
 import argparse
 import json
 import os
@@ -46,6 +46,55 @@ def cmd_scan(args) -> int:
     print(f"AIGENT-SECURITY scan exit code: {rc}")
     return rc
 
+
+def cmd_audit(args) -> int:
+    """Execute deterministic coverage-led security audit with cross-verified evidence artifacts."""
+    sys.path.insert(0, str(TOOLS / "aigent-sec-cli"))
+    from audit_engine import AuditEngineError, run_deterministic_audit
+    import sarif as sarif_mod
+
+    target = Path(args.path).expanduser()
+    output_dir = Path(args.output_dir).expanduser()
+    prior_run = Path(args.prior_run).expanduser() if args.prior_run else None
+    rejections = Path(args.baseline_rejections).expanduser() if args.baseline_rejections else None
+
+    try:
+        outcome = run_deterministic_audit(
+            target,
+            output_dir,
+            profile=args.profile,
+            scope_paths=args.scope or None,
+            budget=args.budget,
+            prior_run_dir=prior_run,
+            baseline_rejections_path=rejections,
+        )
+        if args.sarif:
+            sarif_mod.emit_from_audit_findings(output_dir / "findings.json", Path(args.sarif).expanduser())
+    except AuditEngineError as exc:
+        print(f"Audit execution BLOCKED: {exc}", file=sys.stderr)
+        return 2
+
+    verification = outcome["verification"]
+    summary = outcome["run_metadata"]["summary"]
+    print(json.dumps(outcome, indent=2, ensure_ascii=False))
+    if verification["status"] != "PASS":
+        return 2
+    if summary["confirmed_findings"] > 0 or summary["filesystem_blockers"] > 0:
+        return 1
+    return 0
+
+
+def cmd_audit_verify(args) -> int:
+    """Cross-verify coverage-ledger.json, findings.json, source paths/lines, and SHA-256 manifest."""
+    sys.path.insert(0, str(TOOLS / "aigent-sec-cli"))
+    from audit_engine import verify_audit_run
+
+    audit_dir = Path(args.audit_dir).expanduser()
+    target_root = Path(args.target).expanduser() if args.target else None
+    result = verify_audit_run(audit_dir, target_root=target_root)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0 if result["status"] == "PASS" else 1
+
 def cmd_inventory(args) -> int:
     return run_py(SKILLS / "crypto-inventory" / "inventory.py", args.path)
 
@@ -61,6 +110,8 @@ def cmd_threat_model(args) -> int:
 def cmd_report(args) -> int:
     report = TOOLS / "aigent-sec-report" / "generate.py"
     argv = [str(report), args.path, "--format", args.format, "--output", args.output]
+    if getattr(args, "audit_dir", None):
+        argv.extend(["--audit-dir", args.audit_dir])
     return subprocess.call([sys.executable, *argv])
 
 def cmd_compliance(args) -> int:
@@ -475,6 +526,22 @@ def main() -> int:
     s.add_argument("--output", default="tsar.sarif")
     s.set_defaults(func=cmd_scan)
 
+    au = sub.add_parser("audit", help="Run deterministic coverage-led security audit with verified evidence")
+    au.add_argument("path", nargs="?", default=".")
+    au.add_argument("--output-dir", required=True, help="New or empty directory for full audit artifacts")
+    au.add_argument("--profile", choices=["quick", "standard", "deep"], default="standard")
+    au.add_argument("--scope", action="append", default=[], help="Repository-relative scope path; repeat as needed")
+    au.add_argument("--budget", type=int, default=None, help="Optional total unit + reserve budget")
+    au.add_argument("--prior-run", default=None, help="Optional prior audit directory for SHA-256 source diffing")
+    au.add_argument("--baseline-rejections", default=None, help="Optional JSON mapping fingerprint -> >=12-char reason")
+    au.add_argument("--sarif", default=None, help="Optional output path for SARIF 2.1.0 export of confirmed findings")
+    au.set_defaults(func=cmd_audit)
+
+    av = sub.add_parser("audit-verify", help="Verify audit coverage ledger, findings, source paths/lines, and SHA-256 manifest")
+    av.add_argument("audit_dir", help="Audit output directory to verify")
+    av.add_argument("--target", default=None, help="Optional target repository root for source-line verification")
+    av.set_defaults(func=cmd_audit_verify)
+
     i = sub.add_parser("inventory")
     i.add_argument("path", nargs="?", default=".")
     i.set_defaults(func=cmd_inventory)
@@ -493,6 +560,7 @@ def main() -> int:
     r.add_argument("path", nargs="?", default=".")
     r.add_argument("--format", choices=["html", "json"], default="html")
     r.add_argument("--output", default="aigent-sec-report.html")
+    r.add_argument("--audit-dir", default=None, help="Optional audit run directory to verify and include")
     r.set_defaults(func=cmd_report)
 
     c = sub.add_parser("compliance")

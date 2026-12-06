@@ -12,4 +12,4 @@ tsar = "tsar:main"
 tsar-claude-hook = "claude_code_hook:main"
 
 [tool.setuptools]
-py-modules = ["tsar", "sarif", "verify_upstream", "lifecycle_engine", "lifecycle_orchestrator", "lifecycle_evidence", "lifecycle_anchor", "agent_adapter", "tool_boundary", "output_verification", "reference_host", "claude_code_hook"]
+py-modules = ["tsar", "sarif", "audit_engine", "verify_upstream", "lifecycle_engine", "lifecycle_orchestrator", "lifecycle_evidence", "lifecycle_anchor", "agent_adapter", "tool_boundary", "output_verification", "reference_host", "claude_code_hook"]

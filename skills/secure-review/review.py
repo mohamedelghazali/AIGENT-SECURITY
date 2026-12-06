@@ -3,12 +3,15 @@
 
 Blocks output on high-severity findings with O_NOFOLLOW regular-file safety,
 unconditional symlink/FIFO blocking, UTF-16/UTF-32 BOM & heuristic decoding,
-fail-closed oversized file reporting, scan-root-relative cache pruning, and
-bounded multi-line anti-evasion patterns.
+fail-closed oversized file reporting, scan-root-relative cache pruning,
+bounded multi-line anti-evasion patterns, expanded XXE/SSTI/JWT/deserialization/
+redirect rules, confidence calibration, and control-character sanitization.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 import errno
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -36,15 +39,58 @@ PATTERNS = [
         "Use argument arrays with shell=False, never shell string concat.",
     ),
     (
+        "child_process_exec",
+        re.compile(
+            r"\bchild_process\.exec\s*\(\s*(?:`[^`]{0,300}\$\{[^`]{1,200}`|[^,);\n]{1,200}\+)"
+        ),
+        "HIGH",
+        "Use child_process.execFile or spawn with explicit argument arrays.",
+    ),
+    (
         "eval_usage",
         re.compile(
-            r"(?:\b(?:eval|exec)\s*\(|\bnew\s+Function\s*\(|getattr\s*\(\s*(?:builtins|__builtins__)\s*,\s*[\"'](?:eval|exec)[\"']\s*\))"
+            r"(?:(?<!\.)\b(?:eval|exec)\s*\(|\bnew\s+Function\s*\(|getattr\s*\(\s*(?:builtins|__builtins__)\s*,\s*[\"'](?:eval|exec)[\"']\s*\))"
         ),
         "HIGH",
         "Remove dynamic code execution; use a safe parser.",
     ),
     ("pickle_load", re.compile(r"\bpickle\.loads?\s*\("), "HIGH", "Never unpickle untrusted data."),
+    (
+        "unsafe_deserialization",
+        re.compile(r"\b(?:marshal\.loads?\s*\(|jsonpickle\.decode\s*\(|yaml\.unsafe_load\s*\(|shelve\.open\s*\()"),
+        "HIGH",
+        "Avoid unsafe binary/object deserializers on untrusted input; use strict schema-validated JSON.",
+    ),
     ("yaml_unsafe", re.compile(r"\byaml\.load\s*\([^,)]*\)"), "HIGH", "Use yaml.safe_load."),
+    (
+        "xxe_enabled",
+        re.compile(
+            r"(?:XMLParser\s*\([^)]{0,200}\bresolve_entities\s*=\s*True\b|"
+            r"FEATURE_EXTERNAL_GENERAL_ENTITIES[^;\n]{0,120}\btrue\b|"
+            r"setExpandEntityReferences\s*\(\s*true\s*\))"
+        ),
+        "HIGH",
+        "Disable DTDs and external XML entity resolution.",
+    ),
+    (
+        "ssti_template",
+        re.compile(
+            r"(?:\brender_template_string\s*\(\s*(?:f[\"']|request\.|req\.|[A-Za-z_][A-Za-z0-9_.]*\s*\+)|"
+            r"\bjinja2\.Template\s*\(\s*(?:f[\"']|request\.|req\.))"
+        ),
+        "HIGH",
+        "Render static template files with autoescaping; never compile user input as a template.",
+    ),
+    (
+        "jwt_unverified",
+        re.compile(
+            r"(?:[\"']verify_signature[\"']\s*:\s*False|"
+            r"\bjwt\.decode\s*\([^)]{0,240}\bverify\s*=\s*False\b|"
+            r"\balgorithms\s*=\s*\[\s*[\"']none[\"']\s*\])"
+        ),
+        "HIGH",
+        "Enforce cryptographic JWT signature verification with an explicit asymmetric/HMAC algorithm allowlist.",
+    ),
     ("innerhtml", re.compile(r"\.innerHTML\s*=\s*[^;]+"), "HIGH", "Use textContent or sanitize with DOMPurify."),
     ("dangerous_html", re.compile(r"\bdangerouslySetInnerHTML\b"), "HIGH", "Sanitize before injection."),
     (
@@ -52,6 +98,14 @@ PATTERNS = [
         re.compile(r"(?:requests\.(?:get|post|request)|fetch|axios\.(?:get|post|request))\s*\(\s*(?:req\.|request\.|params\.)", re.DOTALL),
         "HIGH",
         "Validate URL against allow-list.",
+    ),
+    (
+        "open_redirect",
+        re.compile(
+            r"\b(?:redirect|HttpResponseRedirect)\s*\(\s*(?:req|request)\.(?:args|query|GET|POST|params)\b"
+        ),
+        "MEDIUM",
+        "Validate redirect destinations against a strict relative-path or host allowlist.",
     ),
     ("path_traversal", re.compile(r"\bopen\s*\([^)]*(?:\+|\{)[^)]*\)"), "MEDIUM", "Resolve and validate against base directory."),
     (
@@ -67,14 +121,81 @@ PATTERNS = [
     ("weak_random", re.compile(r"\b(?:Math\.random|random\.random|rand\(\))"), "MEDIUM", "Use CSPRNG for security values."),
 ]
 
+RULE_METADATA: dict[str, tuple[str, str, str, str]] = {
+    # kind -> (cwe, likelihood, impact, base_confidence)
+    "sql_injection": ("CWE-89", "high", "high", "high"),
+    "command_injection": ("CWE-78", "high", "critical", "high"),
+    "child_process_exec": ("CWE-78", "high", "critical", "high"),
+    "eval_usage": ("CWE-95", "medium", "critical", "high"),
+    "pickle_load": ("CWE-502", "medium", "critical", "high"),
+    "unsafe_deserialization": ("CWE-502", "medium", "critical", "high"),
+    "yaml_unsafe": ("CWE-502", "medium", "high", "high"),
+    "xxe_enabled": ("CWE-611", "medium", "high", "high"),
+    "ssti_template": ("CWE-1336", "high", "critical", "high"),
+    "jwt_unverified": ("CWE-347", "high", "high", "high"),
+    "innerhtml": ("CWE-79", "medium", "medium", "high"),
+    "dangerous_html": ("CWE-79", "medium", "medium", "medium"),
+    "ssrf": ("CWE-918", "medium", "high", "high"),
+    "open_redirect": ("CWE-601", "medium", "medium", "medium"),
+    "path_traversal": ("CWE-22", "medium", "medium", "medium"),
+    "tls_disabled": ("CWE-295", "medium", "high", "high"),
+    "weak_crypto": ("CWE-327", "medium", "high", "medium"),
+    "weak_random": ("CWE-338", "medium", "medium", "medium"),
+}
+
+BLOCKER_KINDS = {
+    "unsafe_symlink",
+    "unsafe_special_file",
+    "unreadable_file",
+    "oversized_unscanned_file",
+}
+
+COMMENT_PREFIXES = ("#", "//", "/*", "*", "--")
+
 # Only prune non-source VCS/runtime caches relative to the scan root.
 # Never skip committed source/artifact directories such as vendor/, dist/, or build/.
 SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".mypy_cache", ".pytest_cache"}
 TERRAFORM_GENERATED_SUBDIRS = {"providers", "modules", "plugins"}
 MAX_SCAN_BYTES = 16_000_000
 
-
 _WIN_FILE_ATTRIBUTE_REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
+
+_SEVERITY_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+
+
+@dataclass(frozen=True)
+class ReviewFinding:
+    file_path: Path
+    rel_path: str
+    line: int
+    name: str
+    severity: str
+    hint: str
+    fingerprint: str
+    verdict: str
+    confidence: str
+    cwe: str
+    likelihood: str
+    impact: str
+    overall_severity: str
+    snippet: str
+    file_sha256: str | None
+    total_lines: int
+
+
+def _escape_diag(text: str) -> str:
+    """Escape control and Unicode bidi/format characters in diagnostic output."""
+    out: list[str] = []
+    for ch in text:
+        code = ord(ch)
+        if code <= 0x1F or 0x7F <= code <= 0x9F or code in {
+            0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+            0x2066, 0x2067, 0x2068, 0x2069,
+        }:
+            out.append(f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def _is_reparse_or_symlink(path: Path) -> bool:
@@ -123,20 +244,20 @@ def _decode_content(raw: bytes) -> str:
         return raw.decode("latin-1")
 
 
-def _read_regular_file(file_path: Path) -> tuple[str | None, tuple[str, str] | None]:
+def _read_regular_file_with_digest(file_path: Path) -> tuple[str | None, tuple[str, str] | None, str | None]:
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
         fd = os.open(str(file_path), flags)
     except OSError as exc:
         if exc.errno == getattr(errno, "ELOOP", None):
-            return None, ("unsafe_symlink", "Symlinks are rejected when opening target files directly.")
-        return None, ("unreadable_file", "File could not be opened safely for static review.")
+            return None, ("unsafe_symlink", "Symlinks are rejected when opening target files directly."), None
+        return None, ("unreadable_file", "File could not be opened safely for static review."), None
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
-            return None, ("unsafe_special_file", "Non-regular files (FIFO/socket/device) are blocked.")
+            return None, ("unsafe_special_file", "Non-regular files (FIFO/socket/device) are blocked."), None
         if st.st_size > MAX_SCAN_BYTES:
-            return None, ("oversized_unscanned_file", "File exceeds 16 MB scan limit; split or audit explicitly.")
+            return None, ("oversized_unscanned_file", "File exceeds 16 MB scan limit; split or audit explicitly."), None
         chunks: list[bytes] = []
         remaining = MAX_SCAN_BYTES + 1
         while remaining > 0:
@@ -147,15 +268,21 @@ def _read_regular_file(file_path: Path) -> tuple[str | None, tuple[str, str] | N
             remaining -= len(block)
         raw = b"".join(chunks)
         if len(raw) > MAX_SCAN_BYTES:
-            return None, ("oversized_unscanned_file", "File exceeds 16 MB scan limit; split or audit explicitly.")
-        return _decode_content(raw), None
+            return None, ("oversized_unscanned_file", "File exceeds 16 MB scan limit; split or audit explicitly."), None
+        digest = hashlib.sha256(raw).hexdigest()
+        return _decode_content(raw), None, digest
     except OSError:
-        return None, ("unreadable_file", "File could not be read safely during static review.")
+        return None, ("unreadable_file", "File could not be read safely during static review."), None
     finally:
         try:
             os.close(fd)
         except OSError:
             pass
+
+
+def _read_regular_file(file_path: Path) -> tuple[str | None, tuple[str, str] | None]:
+    content, err, _ = _read_regular_file_with_digest(file_path)
+    return content, err
 
 
 def _is_terraform_module_dir(directory: Path) -> bool:
@@ -190,7 +317,7 @@ def _iter_entries(root: Path):
     for current_root, dirnames, filenames in os.walk(str(root), topdown=True, followlinks=False):
         current_path = Path(current_root)
         kept_dirs: list[str] = []
-        for dirname in dirnames:
+        for dirname in sorted(dirnames):
             candidate_dir = current_path / dirname
             if _is_reparse_or_symlink(candidate_dir):
                 yield candidate_dir, ("unsafe_symlink", "Directory symlinks and junctions are rejected in scanned trees.")
@@ -207,7 +334,7 @@ def _iter_entries(root: Path):
             kept_dirs.append(dirname)
         dirnames[:] = kept_dirs
 
-        for filename in filenames:
+        for filename in sorted(filenames):
             candidate_file = current_path / filename
             if _is_reparse_or_symlink(candidate_file):
                 yield candidate_file, ("unsafe_symlink", "File symlinks and junctions are rejected in scanned trees.")
@@ -227,36 +354,152 @@ def _files(path: Path):
     return [fp for fp, err in _iter_entries(path) if err is None]
 
 
-def review(path: Path):
-    findings = []
+def _normalize_rel_path(root: Path, file_path: Path) -> str:
+    try:
+        if root.is_file() or file_path == root:
+            return file_path.name
+        return file_path.relative_to(root).as_posix()
+    except ValueError:
+        return file_path.name
+
+
+def _in_scope(rel_path: str, scope_paths: list[str] | None) -> bool:
+    if not scope_paths:
+        return True
+    for scope in scope_paths:
+        cleaned = scope.strip().strip("/")
+        if not cleaned or cleaned == ".":
+            return True
+        if rel_path == cleaned or rel_path.startswith(f"{cleaned}/"):
+            return True
+    return False
+
+
+def _is_comment_line(line: str) -> bool:
+    stripped = line.strip()
+    return bool(stripped) and stripped.startswith(COMMENT_PREFIXES)
+
+
+def _review_fingerprint(rel_path: str, rule_name: str, normalized_snippet: str) -> str:
+    safe_rel = re.sub(r"[^A-Za-z0-9._/+-]", "_", rel_path)
+    digest = hashlib.sha256(f"review|{rel_path}|{rule_name}|{normalized_snippet}".encode("utf-8")).hexdigest()[:12]
+    return f"aigent.review.{safe_rel}.{rule_name}.{digest}"
+
+
+def _bounded_overall_severity(raw_severity: str, impact: str) -> str:
+    mapped = "high" if raw_severity == "HIGH" else ("medium" if raw_severity == "MEDIUM" else "low")
+    if _SEVERITY_ORDER[mapped] > _SEVERITY_ORDER[impact]:
+        return impact
+    return mapped
+
+
+def review_detailed(
+    path: Path,
+    *,
+    scope_paths: list[str] | None = None,
+) -> tuple[list[ReviewFinding], list[str]]:
+    """Return (detailed_findings, out_of_scope_rel_paths) with confidence and verdict separation."""
+    detailed: list[ReviewFinding] = []
+    out_of_scope: list[str] = []
+    seen_fingerprints: set[str] = set()
+
+    def _emit_blocker(file_path: Path, rel_path: str, err_name: str, err_hint: str) -> None:
+        fp = _review_fingerprint(rel_path, err_name, err_hint)
+        if fp in seen_fingerprints:
+            fp = _review_fingerprint(rel_path, err_name, f"{err_hint}#{len(seen_fingerprints)}")
+        seen_fingerprints.add(fp)
+        detailed.append(
+            ReviewFinding(
+                file_path=file_path,
+                rel_path=rel_path,
+                line=1,
+                name=err_name,
+                severity="HIGH",
+                hint=err_hint,
+                fingerprint=fp,
+                verdict="needs_validation",
+                confidence="low",
+                cwe="CWE-693",
+                likelihood="low",
+                impact="medium",
+                overall_severity="medium",
+                snippet=f"<BLOCKER:{err_name}>",
+                file_sha256=None,
+                total_lines=1,
+            )
+        )
+
     for file_path, precheck_error in _iter_entries(path):
+        rel_path = _normalize_rel_path(path, file_path)
+        if not _in_scope(rel_path, scope_paths):
+            out_of_scope.append(rel_path)
+            continue
         if precheck_error is not None:
             err_name, err_hint = precheck_error
-            findings.append((file_path, 1, err_name, "HIGH", err_hint))
+            _emit_blocker(file_path, rel_path, err_name, err_hint)
             continue
 
-        content, read_error = _read_regular_file(file_path)
+        content, read_error, digest = _read_regular_file_with_digest(file_path)
         if read_error is not None or content is None:
             err_name, err_hint = read_error or ("unreadable_file", "File could not be read safely.")
-            findings.append((file_path, 1, err_name, "HIGH", err_hint))
+            _emit_blocker(file_path, rel_path, err_name, err_hint)
             continue
 
+        lines = content.splitlines()
+        total_lines = max(1, len(lines))
         for name, pattern, severity, hint in PATTERNS:
+            cwe, likelihood, impact, base_confidence = RULE_METADATA.get(
+                name, ("CWE-693", "medium", "high", "medium")
+            )
             for match in pattern.finditer(content):
                 line_no = content.count("\n", 0, match.start()) + 1
-                findings.append((file_path, line_no, name, severity, hint))
-    return findings
+                raw_line = lines[line_no - 1] if line_no <= len(lines) else match.group(0)
+                snippet = _escape_diag(" ".join(raw_line.strip().split())[:200]) or name
+                comment_only = _is_comment_line(raw_line)
+                verdict = "needs_validation" if comment_only else "confirmed"
+                confidence = "low" if comment_only else base_confidence
+                overall = _bounded_overall_severity(severity, impact)
+                fp = _review_fingerprint(rel_path, name, snippet)
+                if fp in seen_fingerprints:
+                    fp = _review_fingerprint(rel_path, name, f"{snippet}#{len(seen_fingerprints)}")
+                seen_fingerprints.add(fp)
+                detailed.append(
+                    ReviewFinding(
+                        file_path=file_path,
+                        rel_path=rel_path,
+                        line=max(1, line_no),
+                        name=name,
+                        severity=severity,
+                        hint=hint,
+                        fingerprint=fp,
+                        verdict=verdict,
+                        confidence=confidence,
+                        cwe=cwe,
+                        likelihood=likelihood,
+                        impact=impact,
+                        overall_severity=overall,
+                        snippet=snippet,
+                        file_sha256=digest,
+                        total_lines=total_lines,
+                    )
+                )
+    return detailed, sorted(set(out_of_scope))
+
+
+def review(path: Path):
+    detailed, _ = review_detailed(path)
+    return [(item.file_path, item.line, item.name, item.severity, item.hint) for item in detailed]
 
 
 def main() -> int:
     target = Path(sys.argv[1] if len(sys.argv) > 1 else ".").expanduser()
     if not target.exists() and not _is_reparse_or_symlink(target):
-        print(f"ERROR: path does not exist: {target}", file=sys.stderr)
+        print(f"ERROR: path does not exist: {_escape_diag(str(target))}", file=sys.stderr)
         return 2
     hits = review(target)
     high = [finding for finding in hits if finding[3] == "HIGH"]
     for file_path, line_no, name, severity, hint in hits:
-        print(f"{severity}: {file_path}:{line_no} [{name}] {hint}")
+        print(f"{severity}: {_escape_diag(str(file_path))}:{line_no} [{name}] {hint}")
     if high:
         return 1
     print(f"OK: {len(hits)} low/medium findings, no blockers")

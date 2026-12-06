@@ -5,6 +5,7 @@ import concurrent.futures
 import datetime
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -55,6 +56,35 @@ def step_review(target: Path) -> StepResult:
 def step_cbom(target: Path) -> StepResult:
     return _run("cbom", [sys.executable, str(SKILLS / "crypto-inventory" / "inventory.py"), str(target)], ROOT)
 
+def step_audit_validators(root: Path) -> StepResult:
+    node_bin = shutil.which("node")
+    if not node_bin:
+        return StepResult("audit-validators", 0, 0.0, "node not installed", "", skipped=True)
+    return _run(
+        "audit-validators",
+        [
+            node_bin,
+            "--test",
+            str(SKILLS / "security-audit" / "validate-findings.test.cjs"),
+            str(SKILLS / "security-audit" / "validate-coverage-ledger.test.cjs"),
+        ],
+        root,
+    )
+
+def step_audit_verify(audit_dir: Path, target: Path) -> StepResult:
+    return _run(
+        "audit-verify",
+        [
+            sys.executable,
+            str(TOOLS / "aigent-sec-cli" / "tsar.py"),
+            "audit-verify",
+            str(audit_dir),
+            "--target",
+            str(target),
+        ],
+        ROOT,
+    )
+
 def step_compliance(framework: str) -> StepResult:
     return _run("compliance", [sys.executable, str(TOOLS / "aigent-sec-cli" / "tsar.py"), "compliance", framework], ROOT)
 
@@ -69,7 +99,7 @@ def summarize(steps: list[StepResult]) -> dict:
 
 def render_markdown(result: PipelineResult) -> str:
     lines = []
-    lines.append(f"# AIGENT-SEC Orchestrator Report")
+    lines.append("# AIGENT-SEC Orchestrator Report")
     lines.append("")
     lines.append(f"Started: {result.started_at}")
     lines.append(f"Finished: {result.finished_at}")
@@ -104,7 +134,14 @@ def render_markdown(result: PipelineResult) -> str:
             lines.append("")
     return "\n".join(lines)
 
-def run_pipeline(target: Path, include: set[str], compliance: list[str], parallel: bool, root: Path) -> PipelineResult:
+def run_pipeline(
+    target: Path,
+    include: set[str],
+    compliance: list[str],
+    parallel: bool,
+    root: Path,
+    audit_dir: Path | None = None,
+) -> PipelineResult:
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     steps = []
 
@@ -116,6 +153,10 @@ def run_pipeline(target: Path, include: set[str], compliance: list[str], paralle
         steps.append(step_review(target))
     if "cbom" in include:
         steps.append(step_cbom(target))
+    if "audit-validators" in include:
+        steps.append(step_audit_validators(root))
+    if audit_dir is not None:
+        steps.append(step_audit_verify(audit_dir, target))
     for fw in compliance:
         steps.append(step_compliance(fw))
 
@@ -132,6 +173,7 @@ def main() -> int:
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("--include", default="lint,secrets,review,cbom")
     p.add_argument("--compliance", default="")
+    p.add_argument("--audit-dir", default="", help="Optional audit run directory to cross-verify")
     p.add_argument("--format", choices=["json", "markdown"], default="markdown")
     p.add_argument("--output", default="")
     args = p.parse_args()
@@ -139,8 +181,9 @@ def main() -> int:
     target = Path(args.path).resolve()
     include = {s.strip() for s in args.include.split(",") if s.strip()}
     compliance = [s.strip() for s in args.compliance.split(",") if s.strip()]
+    audit_dir = Path(args.audit_dir).resolve() if args.audit_dir else None
 
-    result = run_pipeline(target, include, compliance, True, ROOT)
+    result = run_pipeline(target, include, compliance, True, ROOT, audit_dir=audit_dir)
 
     if args.format == "json":
         payload = json.dumps({
