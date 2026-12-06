@@ -69,10 +69,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSLo opa https://github.com/open-policy-agent/opa/releases/download/v1.22.0/opa_linux_amd64_static
-          echo "791790254c598a942eb140959bcec9a47f844535a632fd01d11d870ba2a47047  opa" | sha256sum --check
-          chmod +x opa
-          sudo install -m 0755 opa /usr/local/bin/opa
+          OPA_TMP="$(mktemp "${RUNNER_TEMP:-/tmp}/opa.XXXXXX")"
+          trap 'rm -f "$OPA_TMP"' EXIT
+          curl -fsSLo "$OPA_TMP" https://github.com/open-policy-agent/opa/releases/download/v1.22.0/opa_linux_amd64_static
+          echo "791790254c598a942eb140959bcec9a47f844535a632fd01d11d870ba2a47047  $OPA_TMP" | sha256sum --check
+          sudo install -m 0755 "$OPA_TMP" /usr/local/bin/opa
+          rm -f "$OPA_TMP"
           opa version
 
       - name: Compile OPA policies
@@ -153,5 +155,5 @@ jobs:
           Write-Host "Windows hook process returned the expected fail-closed decision."
           $global:LASTEXITCODE = 0
 
-      - name: Run Claude Code adapter tests on Windows
-        run: python -m pytest -q tests/test_claude_code_hook.py tests/test_tool_boundary.py
+      - name: Run Claude Code adapter and P0 cross-platform tests on Windows
+        run: python -m pytest -q tests/test_claude_code_hook.py tests/test_tool_boundary.py tests/test_p0_security_remediation.py

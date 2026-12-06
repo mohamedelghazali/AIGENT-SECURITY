@@ -1,11 +1,16 @@
 {
   "name": "tsar-lsp",
   "version": "1.2.0",
-  "description": "TSAR language server",
+  "description": "AIGENT-SEC (TSAR) language server",
   "main": "out/server.js",
-  "bin": { "tsar-lsp": "out/server.js" },
+  "bin": {
+    "aigent-sec-lsp": "out/server.js",
+    "tsar-lsp": "out/server.js"
+  },
   "scripts": {
     "build": "tsc -p .",
+    "test": "npm run build && node out/server.js --self-check",
+    "self-check": "node out/server.js --self-check",
     "watch": "tsc -w -p ."
   },
   "dependencies": {

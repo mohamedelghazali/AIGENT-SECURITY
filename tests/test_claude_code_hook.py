@@ -8,7 +8,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "aigent-sec-cli"))
-from claude_code_hook import ClaudeHookError, _audit_file, handle_event
+from claude_code_hook import REPOSITORY, ClaudeHookError, _audit_file, handle_event
 
 
 SHA = "a" * 40
@@ -28,7 +28,7 @@ POLICIES = {
 def report():
     return {
         "status": "PASS",
-        "repository": "mohamedelghazali/TSAR",
+        "repository": REPOSITORY,
         "commit_sha": SHA,
         "manifest_version": "1.2.0",
         "manifest_sha256": hashlib.sha256(MANIFEST).hexdigest(),
