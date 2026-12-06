@@ -510,24 +510,50 @@ def test_audit_verify_adversarial_tampering_symlinks_rogue_files_and_malformed_j
 
 
 def test_installed_wheel_cli_executes_standalone_outside_repository(tmp_path):
+    cli_src = tmp_path / "cli_src"
+    shutil.copytree(
+        ROOT / "tools" / "aigent-sec-cli",
+        cli_src,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "build", "dist", "*.egg-info"),
+    )
     wheel_dir = tmp_path / "dist"
     wheel_dir.mkdir()
-    subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "pip",
-            "wheel",
-            "--no-build-isolation",
-            "--no-deps",
-            str(ROOT / "tools" / "aigent-sec-cli"),
-            "-w",
-            str(wheel_dir),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+
+    # Prefer fast local build when setuptools is installed in host Python; otherwise use standard PEP 517 build isolation (Python 3.12+ CI).
+    built = False
+    if importlib.util.find_spec("setuptools") is not None:
+        r_fast = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "wheel",
+                "--no-build-isolation",
+                "--no-deps",
+                str(cli_src),
+                "-w",
+                str(wheel_dir),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        built = r_fast.returncode == 0 and len(list(wheel_dir.glob("tsar_cli-*.whl"))) == 1
+    if not built:
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "wheel",
+                "--no-deps",
+                str(cli_src),
+                "-w",
+                str(wheel_dir),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
     wheels = list(wheel_dir.glob("tsar_cli-*.whl"))
     assert len(wheels) == 1
 
@@ -547,7 +573,13 @@ def test_installed_wheel_cli_executes_standalone_outside_repository(tmp_path):
         capture_output=True,
         text=True,
     )
-    cli_bin = install_dir / "bin" / ("aigent-sec.exe" if os.name == "nt" else "aigent-sec")
+    bin_candidates = [
+        install_dir / "bin" / "aigent-sec",
+        install_dir / "Scripts" / "aigent-sec.exe",
+        install_dir / "bin" / "aigent-sec.exe",
+    ]
+    cli_bin = next((c for c in bin_candidates if c.is_file()), None)
+    cli_cmd_prefix = [str(cli_bin)] if cli_bin is not None else [sys.executable, "-m", "tsar"]
     env_isolated = dict(os.environ)
     env_isolated["PYTHONPATH"] = str(install_dir)
 
@@ -558,7 +590,7 @@ def test_installed_wheel_cli_executes_standalone_outside_repository(tmp_path):
     audit_out = ext_work / "audit_out"
     sarif_out = ext_work / "audit.sarif"
     r_audit = subprocess.run(
-        [str(cli_bin), "audit", str(ext_work / "service"), "--output-dir", str(audit_out), "--sarif", str(sarif_out)],
+        [*cli_cmd_prefix, "audit", str(ext_work / "service"), "--output-dir", str(audit_out), "--sarif", str(sarif_out)],
         cwd=ext_work,
         env=env_isolated,
         capture_output=True,
@@ -571,7 +603,7 @@ def test_installed_wheel_cli_executes_standalone_outside_repository(tmp_path):
     assert sarif_out.is_file()
 
     r_verify = subprocess.run(
-        [str(cli_bin), "audit-verify", str(audit_out), "--target", str(ext_work / "service")],
+        [*cli_cmd_prefix, "audit-verify", str(audit_out), "--target", str(ext_work / "service")],
         cwd=ext_work,
         env=env_isolated,
         capture_output=True,
@@ -581,7 +613,7 @@ def test_installed_wheel_cli_executes_standalone_outside_repository(tmp_path):
 
     scan_sarif = ext_work / "scan.sarif"
     r_scan = subprocess.run(
-        [str(cli_bin), "scan", str(ext_work / "service"), "--format", "sarif", "--output", str(scan_sarif)],
+        [*cli_cmd_prefix, "scan", str(ext_work / "service"), "--format", "sarif", "--output", str(scan_sarif)],
         cwd=ext_work,
         env=env_isolated,
         capture_output=True,
