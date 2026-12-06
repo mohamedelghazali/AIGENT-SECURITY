@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import re
 
 CWE_MAP = {
     "sql_injection": "CWE-89",
@@ -55,6 +56,46 @@ _AUDIT_LEVEL_MAP = {
     "informational": "note",
 }
 
+_AIGENT_FP_RULE_RE = re.compile(r"^aigent\.(?:secret|review)\..*\.([a-z0-9_]+)\.[0-9a-f]{12}$")
+_SARIF_SECRET_DEFENSE_RE = [
+    re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----.*"),
+    re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"(?<![A-Za-z0-9])sk-(?:(?:proj|svcacct)-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{20,})"),
+    re.compile(r"(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{30,})"),
+    re.compile(r"AIza[0-9A-Za-z_-]{35}"),
+    re.compile(r"sk_live_[0-9a-zA-Z]{24,}"),
+    re.compile(r"xox[baprs]-[0-9A-Za-z-]{20,}"),
+    re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+]
+
+
+def _scrub_sarif_text(value: str) -> str:
+    scrubbed = value
+    for pat in _SARIF_SECRET_DEFENSE_RE:
+        scrubbed = pat.sub("<REDACTED:secret>", scrubbed)
+    out: list[str] = []
+    for ch in scrubbed:
+        code = ord(ch)
+        if code <= 0x1F or 0x7F <= code <= 0x9F or 0xD800 <= code <= 0xDFFF:
+            out.append(f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _normalize_sarif_uri(path_obj: object) -> str:
+    raw = Path(str(path_obj)).as_posix()
+    return _scrub_sarif_text(raw)
+
+
+def _extract_audit_rule_slug(fingerprint: str) -> str:
+    m = _AIGENT_FP_RULE_RE.match(fingerprint)
+    if m:
+        return m.group(1)
+    slug = re.sub(r"[^a-z0-9_]+", "_", fingerprint.lower()).strip("_")
+    return slug[:64] or "confirmed_finding"
+
 
 def _resolve_driver_version() -> str:
     version_file = Path(__file__).resolve().parents[2] / "VERSION"
@@ -75,26 +116,28 @@ def emit(findings, out_path: Path):
     for f, line, kind, sev, hint in findings:
         cwe = CWE_MAP.get(kind, "CWE-693")
         rule_id = f"tsar/{kind}"
+        safe_hint = _scrub_sarif_text(str(hint))
+        safe_uri = _normalize_sarif_uri(f)
         if rule_id not in rules:
             rules[rule_id] = {
                 "id": rule_id,
                 "name": kind,
-                "shortDescription": {"text": hint},
+                "shortDescription": {"text": safe_hint},
                 "properties": {"tags": [cwe, "security"]},
             }
-        fp_seed = f"{f}|{kind}|{hint}"
+        fp_seed = f"{safe_uri}|{kind}|{safe_hint}"
         partial_fp = hashlib.sha256(fp_seed.encode("utf-8")).hexdigest()[:16]
         results.append({
             "ruleId": rule_id,
             "level": "error" if sev == "HIGH" else "warning",
-            "message": {"text": hint},
+            "message": {"text": safe_hint},
             "partialFingerprints": {
                 "primaryLocationLineHash": partial_fp,
             },
             "locations": [{
                 "physicalLocation": {
-                    "artifactLocation": {"uri": str(f)},
-                    "region": {"startLine": line},
+                    "artifactLocation": {"uri": safe_uri},
+                    "region": {"startLine": max(1, int(line))},
                 }
             }],
         })
@@ -110,7 +153,8 @@ def emit(findings, out_path: Path):
             "results": results,
         }],
     }
-    out_path.write_text(json.dumps(sarif, indent=2), encoding="utf-8")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(sarif, indent=2) + "\n", encoding="utf-8")
 
 
 def emit_from_audit_findings(findings_json: Path, out_path: Path) -> dict[str, int]:
@@ -131,20 +175,21 @@ def emit_from_audit_findings(findings_json: Path, out_path: Path) -> dict[str, i
         verdict = item["verdict"]
         counts[verdict] = counts.get(verdict, 0) + 1
         if verdict != "confirmed":
-            # Priority separation: needs_validation and rejected never enter severity-bearing SARIF results
             continue
 
         fp = item["fingerprint"]
-        rule_id = f"aigent-audit/{fp.split('.')[-2] if '.' in fp else 'confirmed'}"
+        rule_slug = _extract_audit_rule_slug(fp)
+        rule_id = f"aigent-audit/{rule_slug}"
+        cwe = CWE_MAP.get(rule_slug, "CWE-693")
         overall_sev = item["severity"]["overall_severity"]
         conf_score = item["confidence"]["score"]
         if rule_id not in rules:
             rules[rule_id] = {
                 "id": rule_id,
-                "name": rule_id.split("/", 1)[1],
-                "shortDescription": {"text": item["title"]},
+                "name": rule_slug,
+                "shortDescription": {"text": _scrub_sarif_text(f"AIGENT-SECURITY audit rule: {rule_slug} ({cwe})")},
                 "properties": {
-                    "tags": ["security", "aigent-security-audit"],
+                    "tags": [cwe, "security", "aigent-security-audit"],
                     "precision": conf_score,
                 },
             }
@@ -155,10 +200,10 @@ def emit_from_audit_findings(findings_json: Path, out_path: Path) -> dict[str, i
             {
                 "location": {
                     "physicalLocation": {
-                        "artifactLocation": {"uri": step["file"]},
+                        "artifactLocation": {"uri": _normalize_sarif_uri(step["file"])},
                         "region": {"startLine": step["line"]},
                     },
-                    "message": {"text": f"[{step['kind']}] {step['description']}"},
+                    "message": {"text": _scrub_sarif_text(f"[{step['kind']}] {step['description']}")},
                 }
             }
             for step in trace
@@ -167,7 +212,9 @@ def emit_from_audit_findings(findings_json: Path, out_path: Path) -> dict[str, i
             "ruleId": rule_id,
             "level": _AUDIT_LEVEL_MAP.get(overall_sev, "warning"),
             "message": {
-                "text": f"{item['description']} Remediation: {item['remediation']['strategy']}"
+                "text": _scrub_sarif_text(
+                    f"{item['description']} Remediation: {item['remediation']['strategy']}"
+                )
             },
             "partialFingerprints": {
                 "aigentSecurityFingerprint": fp,
@@ -176,10 +223,11 @@ def emit_from_audit_findings(findings_json: Path, out_path: Path) -> dict[str, i
                 "verdict": "confirmed",
                 "overallSeverity": overall_sev,
                 "confidence": conf_score,
+                "cwe": cwe,
             },
             "locations": [{
                 "physicalLocation": {
-                    "artifactLocation": {"uri": sink["file"]},
+                    "artifactLocation": {"uri": _normalize_sarif_uri(sink["file"])},
                     "region": {"startLine": sink["line"]},
                 }
             }],

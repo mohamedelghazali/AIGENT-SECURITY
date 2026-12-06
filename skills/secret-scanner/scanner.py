@@ -5,7 +5,7 @@ Blocks on detected credentials with O_NOFOLLOW regular-file enforcement,
 unconditional symlink/FIFO blocking, UTF-16/UTF-32 BOM & heuristic decoding,
 fail-closed oversized file reporting, scan-root-relative cache pruning, JSON/dict
 secret-context matching, URL userinfo/query/fragment/webhook scanning,
-redacted evidence provenance, and terminal control-character sanitization.
+multi-pattern redacted evidence provenance, and terminal control-character sanitization.
 """
 from __future__ import annotations
 
@@ -22,9 +22,9 @@ import urllib.parse
 
 PATTERNS = {
     "aws_key": re.compile(r"AKIA[0-9A-Z]{16}"),
-    "openai_key": re.compile(r"sk-[A-Za-z0-9]{20,}"),
     "anthropic_key": re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}"),
-    "github_token": re.compile(r"ghp_[A-Za-z0-9]{36}"),
+    "openai_key": re.compile(r"(?<![A-Za-z0-9])sk-(?:(?:proj|svcacct)-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{20,})"),
+    "github_token": re.compile(r"(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{30,})"),
     "google_api": re.compile(r"AIza[0-9A-Za-z_-]{35}"),
     "stripe_key": re.compile(r"sk_live_[0-9a-zA-Z]{24,}"),
     "slack_token": re.compile(r"xox[baprs]-[0-9A-Za-z-]{20,}"),
@@ -68,6 +68,11 @@ SECRET_CONTEXT_RE = re.compile(
     r"(?i)[A-Za-z0-9_-]{0,24}(?:secret|token|api[_-]?key|apikey|password|passwd|pwd|credential|authorization|"
     r"client[_-]?secret|private[_-]?key|access[_-]?key)[A-Za-z0-9_-]{0,24}[\"'`]*\s*[:=]"
 )
+SECRET_ASSIGNMENT_VALUE_RE = re.compile(
+    r"(?i)((?:secret|token|api[_-]?key|apikey|password|passwd|pwd|credential|authorization|"
+    r"client[_-]?secret|private[_-]?key|access[_-]?key)[A-Za-z0-9_-]{0,24}[\"'`]*\s*[:=]\s*[\"'`]?)([^\s\"'`,;)}\]]+)"
+)
+BEARER_VALUE_RE = re.compile(r"(?i)(\bBearer\s+)([A-Za-z0-9._~+/=-]{8,})")
 SECRET_QUERY_KEY_RE = re.compile(
     r"(?i)^(?:api[_-]?key|apikey|token|access[_-]?token|auth[_-]?token|refresh[_-]?token|id[_-]?token|"
     r"secret|client[_-]?secret|password|passwd|pwd|sig|signature|credential|private[_-]?key|key)$"
@@ -101,7 +106,7 @@ def _escape_diag(text: str) -> str:
     out: list[str] = []
     for ch in text:
         code = ord(ch)
-        if code <= 0x1F or 0x7F <= code <= 0x9F or code in {
+        if code <= 0x1F or 0x7F <= code <= 0x9F or 0xD800 <= code <= 0xDFFF or code in {
             0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
             0x2066, 0x2067, 0x2068, 0x2069,
         }:
@@ -333,13 +338,20 @@ def _scan_url_secrets(line: str) -> list[str]:
 
 
 def _redact_secret_line(line: str, kind: str) -> str:
-    """Redact secret material while keeping assignment/key structure for safe evidence."""
+    """Scrub all credential patterns, URL secrets, bearer tokens, and secret assignments on a line."""
     stripped = line.strip()
-    if kind in PATTERNS:
-        redacted = PATTERNS[kind].sub(f"<REDACTED:{kind}>", stripped)
-    else:
-        redacted = URL_RE.sub("<REDACTED:url_secret>", stripped)
-        redacted = TOKEN_RE.sub("<REDACTED:token>", redacted)
+    if not stripped:
+        return f"<REDACTED:{kind}>"
+    if PATTERNS["private_key"].search(stripped):
+        return "<REDACTED:private_key>"
+    redacted = stripped
+    # Apply every known credential regex across the entire line so multi-secret lines never leak a sibling token.
+    for pat_name, pat in PATTERNS.items():
+        redacted = pat.sub(f"<REDACTED:{pat_name}>", redacted)
+    redacted = URL_RE.sub("<REDACTED:url_secret>", redacted)
+    redacted = BEARER_VALUE_RE.sub(r"\1<REDACTED:bearer_token>", redacted)
+    redacted = SECRET_ASSIGNMENT_VALUE_RE.sub(r"\1<REDACTED:secret_value>", redacted)
+    redacted = TOKEN_RE.sub("<REDACTED:token>", redacted)
     return _escape_diag(redacted[:200]) if redacted else f"<REDACTED:{kind}>"
 
 
@@ -375,7 +387,7 @@ def scan_detailed(
     *,
     scope_paths: list[str] | None = None,
 ) -> tuple[list[SecretFinding], list[str]]:
-    """Return (detailed_findings, out_of_scope_rel_paths) with stable fingerprints."""
+    """Return (detailed_findings, out_of_scope_rel_paths) with stable redacted fingerprints."""
     detailed: list[SecretFinding] = []
     out_of_scope: list[str] = []
     seen_fingerprints: set[str] = set()

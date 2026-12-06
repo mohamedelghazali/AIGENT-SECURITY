@@ -9,47 +9,110 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+CLI_SELF_DIR = Path(__file__).resolve().parent
+ROOT = CLI_SELF_DIR.parent.parent
 SKILLS = ROOT / "skills"
 SCRIPTS = ROOT / "scripts"
 TOOLS = ROOT / "tools"
 
+
+def _ensure_cli_import_path() -> None:
+    for p in (CLI_SELF_DIR, TOOLS / "aigent-sec-cli"):
+        if p.is_dir() and str(p) not in sys.path:
+            sys.path.insert(0, str(p))
+
+
+def _safe_json_print(payload: object) -> None:
+    rendered = json.dumps(payload, indent=2, ensure_ascii=False)
+    safe = "".join(f"\\u{ord(ch):04x}" if 0xD800 <= ord(ch) <= 0xDFFF else ch for ch in rendered)
+    print(safe)
+
+
 def run_py(script: Path, *args: str) -> int:
     return subprocess.call([sys.executable, str(script), *args])
 
+
 def cmd_scan(args) -> int:
+    _ensure_cli_import_path()
+    from audit_engine import (
+        _StandaloneScanners,
+        _is_reparse_or_symlink,
+        _load_skill_module,
+        _resolve_skills_root,
+        discover_repository_files,
+        escape_diagnostic_controls,
+    )
+    import sarif as sarif_mod
+
     target = Path(args.path).expanduser()
-    if not target.exists() or not (target.is_file() or target.is_dir()):
-        print(f"Invalid scan target: {target}", file=sys.stderr)
+    if not target.exists() and not _is_reparse_or_symlink(target):
+        print(f"Invalid scan target: {escape_diagnostic_controls(target)}", file=sys.stderr)
         return 2
+
+    skills_root = _resolve_skills_root(target)
     if args.format == "sarif":
-        sys.path.insert(0, str(SKILLS / "secure-review"))
-        import importlib
-        review_mod = importlib.import_module("review")
-        findings = review_mod.review(target)
-        sys.path.insert(0, str(SKILLS / "secret-scanner"))
-        secret_mod = importlib.import_module("scanner")
-        findings.extend(
-            (path, line, kind, "HIGH", "Potential secret or credential detected.")
-            for path, line, kind in secret_mod.scan(target)
-        )
-        sys.path.insert(0, str(TOOLS / "aigent-sec-cli"))
-        import sarif as sarif_mod
+        if skills_root is not None:
+            review_mod = _load_skill_module("cli_scan_review", skills_root / "secure-review" / "review.py")
+            secret_mod = _load_skill_module("cli_scan_secret", skills_root / "secret-scanner" / "scanner.py")
+            findings = list(review_mod.review(target))
+            findings.extend(
+                (path, line, kind, "HIGH", "Potential secret or credential detected.")
+                for path, line, kind in secret_mod.scan(target)
+            )
+        else:
+            reg_files, blockers = discover_repository_files(target)
+            standalone = _StandaloneScanners(reg_files, target)
+            r_hits, _ = standalone.review_detailed(target)
+            s_hits, _ = standalone.scan_detailed(target)
+            findings = [(h.file_path, h.line, h.name, h.severity, h.hint) for h in r_hits]
+            findings.extend(
+                (h.file_path, h.line, h.kind, "HIGH", "Potential secret or credential detected.")
+                for h in s_hits
+            )
+            findings.extend(
+                (Path(b["path"]), 1, b["reason"], "HIGH", "Filesystem safety blocker.")
+                for b in blockers
+            )
         out = Path(args.output or "tsar.sarif")
         out.parent.mkdir(parents=True, exist_ok=True)
         sarif_mod.emit(findings, out)
-        print(f"SARIF written to {out}")
+        print(f"SARIF written to {escape_diagnostic_controls(out)}")
         return 1 if any(f[3] == "HIGH" for f in findings) else 0
+
+    if skills_root is not None:
+        rc = 0
+        rc |= run_py(skills_root / "secret-scanner" / "scanner.py", args.path)
+        rc |= run_py(skills_root / "secure-review" / "review.py", args.path)
+        print(f"AIGENT-SECURITY scan exit code: {rc}")
+        return rc
+
+    # Standalone installed-wheel execution path
+    reg_files, blockers = discover_repository_files(target)
+    standalone = _StandaloneScanners(reg_files, target)
+    s_hits, _ = standalone.scan_detailed(target)
+    r_hits, _ = standalone.review_detailed(target)
     rc = 0
-    rc |= run_py(SKILLS / "secret-scanner" / "scanner.py", args.path)
-    rc |= run_py(SKILLS / "secure-review" / "review.py", args.path)
+    if s_hits or blockers:
+        for b in blockers:
+            print(f"BLOCK: {b['path']}:1 [{b['reason']}]")
+        for h in s_hits:
+            print(f"BLOCK: {escape_diagnostic_controls(h.file_path)}:{h.line} [{h.kind}]")
+        rc |= 1
+    else:
+        print("OK: no secrets detected")
+    for h in r_hits:
+        print(f"{h.severity}: {escape_diagnostic_controls(h.file_path)}:{h.line} [{h.name}] {h.hint}")
+    if any(h.severity == "HIGH" for h in r_hits) or blockers:
+        rc |= 1
+    else:
+        print(f"OK: {len(r_hits)} low/medium findings, no blockers")
     print(f"AIGENT-SECURITY scan exit code: {rc}")
     return rc
 
 
 def cmd_audit(args) -> int:
     """Execute deterministic coverage-led security audit with cross-verified evidence artifacts."""
-    sys.path.insert(0, str(TOOLS / "aigent-sec-cli"))
+    _ensure_cli_import_path()
     from audit_engine import AuditEngineError, run_deterministic_audit
     import sarif as sarif_mod
 
@@ -76,7 +139,7 @@ def cmd_audit(args) -> int:
 
     verification = outcome["verification"]
     summary = outcome["run_metadata"]["summary"]
-    print(json.dumps(outcome, indent=2, ensure_ascii=False))
+    _safe_json_print(outcome)
     if verification["status"] != "PASS":
         return 2
     if summary["confirmed_findings"] > 0 or summary["filesystem_blockers"] > 0:
@@ -86,13 +149,13 @@ def cmd_audit(args) -> int:
 
 def cmd_audit_verify(args) -> int:
     """Cross-verify coverage-ledger.json, findings.json, source paths/lines, and SHA-256 manifest."""
-    sys.path.insert(0, str(TOOLS / "aigent-sec-cli"))
+    _ensure_cli_import_path()
     from audit_engine import verify_audit_run
 
     audit_dir = Path(args.audit_dir).expanduser()
     target_root = Path(args.target).expanduser() if args.target else None
     result = verify_audit_run(audit_dir, target_root=target_root)
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    _safe_json_print(result)
     return 0 if result["status"] == "PASS" else 1
 
 def cmd_inventory(args) -> int:

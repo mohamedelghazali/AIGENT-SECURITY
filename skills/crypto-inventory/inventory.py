@@ -3,7 +3,8 @@
 
 Enforces O_NOFOLLOW regular-file safety, rejects symlinks/junctions/special files,
 decodes UTF-8/UTF-16/UTF-32 BOMs, scans vendor/dist/build trees (pruning only
-scan-root-relative VCS/runtime caches), and surfaces unscanned blockers explicitly.
+scan-root-relative VCS/runtime caches), honors explicit scope_paths, and surfaces
+unscanned blockers explicitly.
 """
 from __future__ import annotations
 
@@ -50,7 +51,7 @@ def _escape_diag(text: str) -> str:
     out: list[str] = []
     for ch in text:
         code = ord(ch)
-        if code <= 0x1F or 0x7F <= code <= 0x9F or code in {
+        if code <= 0x1F or 0x7F <= code <= 0x9F or 0xD800 <= code <= 0xDFFF or code in {
             0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
             0x2066, 0x2067, 0x2068, 0x2069,
         }:
@@ -204,11 +205,39 @@ def _iter_entries(root: Path):
             yield candidate_file, None
 
 
-def inventory_detailed(path: Path) -> tuple[dict[str, list[str]], list[dict[str, str]]]:
-    """Return (algorithms_map, unscanned_blockers) with O_NOFOLLOW safety."""
+def _normalize_rel_path(root: Path, file_path: Path) -> str:
+    try:
+        if root.is_file() or file_path == root:
+            return file_path.name
+        return file_path.relative_to(root).as_posix()
+    except ValueError:
+        return file_path.name
+
+
+def _in_scope(rel_path: str, scope_paths: list[str] | None) -> bool:
+    if not scope_paths:
+        return True
+    for scope in scope_paths:
+        cleaned = scope.strip().strip("/")
+        if not cleaned or cleaned == ".":
+            return True
+        if rel_path == cleaned or rel_path.startswith(f"{cleaned}/"):
+            return True
+    return False
+
+
+def inventory_detailed(
+    path: Path,
+    *,
+    scope_paths: list[str] | None = None,
+) -> tuple[dict[str, list[str]], list[dict[str, str]]]:
+    """Return (algorithms_map, unscanned_blockers) with O_NOFOLLOW safety and optional scope filtering."""
     found: dict[str, list[str]] = {}
     unscanned: list[dict[str, str]] = []
     for file_path, precheck_error in _iter_entries(path):
+        rel_path = _normalize_rel_path(path, file_path)
+        if not _in_scope(rel_path, scope_paths):
+            continue
         if precheck_error is not None:
             unscanned.append({"path": _escape_diag(str(file_path)), "reason": precheck_error})
             continue

@@ -5,7 +5,8 @@ Blocks output on high-severity findings with O_NOFOLLOW regular-file safety,
 unconditional symlink/FIFO blocking, UTF-16/UTF-32 BOM & heuristic decoding,
 fail-closed oversized file reporting, scan-root-relative cache pruning,
 bounded multi-line anti-evasion patterns, expanded XXE/SSTI/JWT/deserialization/
-redirect rules, confidence calibration, and control-character sanitization.
+redirect rules, inline-comment evasion hardening, secret-scrubbed snippets,
+confidence calibration, and control-character sanitization.
 """
 from __future__ import annotations
 
@@ -150,7 +151,20 @@ BLOCKER_KINDS = {
     "oversized_unscanned_file",
 }
 
-COMMENT_PREFIXES = ("#", "//", "/*", "*", "--")
+_INLINE_SECRET_SCRUBBERS = [
+    re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----.*"),
+    re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"(?<![A-Za-z0-9])sk-(?:(?:proj|svcacct)-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{20,})"),
+    re.compile(r"(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{30,})"),
+    re.compile(r"AIza[0-9A-Za-z_-]{35}"),
+    re.compile(r"sk_live_[0-9a-zA-Z]{24,}"),
+    re.compile(r"xox[baprs]-[0-9A-Za-z-]{20,}"),
+    re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+    re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s:@/\"'`]+:[^\s@/\"'`]+@[^\s\"'`]+"),
+]
+_BEARER_SCRUB_RE = re.compile(r"(?i)(\bBearer\s+)([A-Za-z0-9._~+/=-]{8,})")
+_CLOSED_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/")
 
 # Only prune non-source VCS/runtime caches relative to the scan root.
 # Never skip committed source/artifact directories such as vendor/, dist/, or build/.
@@ -188,7 +202,7 @@ def _escape_diag(text: str) -> str:
     out: list[str] = []
     for ch in text:
         code = ord(ch)
-        if code <= 0x1F or 0x7F <= code <= 0x9F or code in {
+        if code <= 0x1F or 0x7F <= code <= 0x9F or 0xD800 <= code <= 0xDFFF or code in {
             0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
             0x2066, 0x2067, 0x2068, 0x2069,
         }:
@@ -196,6 +210,15 @@ def _escape_diag(text: str) -> str:
         else:
             out.append(ch)
     return "".join(out)
+
+
+def _redact_inline_secrets(text: str) -> str:
+    """Scrub inline credentials from code snippets so static review evidence never leaks secrets."""
+    scrubbed = text
+    for pat in _INLINE_SECRET_SCRUBBERS:
+        scrubbed = pat.sub("<REDACTED:secret>", scrubbed)
+    scrubbed = _BEARER_SCRUB_RE.sub(r"\1<REDACTED:secret>", scrubbed)
+    return scrubbed
 
 
 def _is_reparse_or_symlink(path: Path) -> bool:
@@ -376,8 +399,19 @@ def _in_scope(rel_path: str, scope_paths: list[str] | None) -> bool:
 
 
 def _is_comment_line(line: str) -> bool:
+    """Return True only when the entire line is a comment with zero trailing executable code."""
     stripped = line.strip()
-    return bool(stripped) and stripped.startswith(COMMENT_PREFIXES)
+    if not stripped:
+        return False
+    if stripped.startswith(("//", "--")):
+        return True
+    if stripped.startswith("#") and not stripped.startswith("#!["):
+        return True
+    if stripped.startswith("/*"):
+        remainder = _CLOSED_BLOCK_COMMENT_RE.sub("", stripped).strip()
+        if not remainder or remainder.startswith("/*"):
+            return True
+    return False
 
 
 def _review_fingerprint(rel_path: str, rule_name: str, normalized_snippet: str) -> str:
@@ -454,7 +488,8 @@ def review_detailed(
             for match in pattern.finditer(content):
                 line_no = content.count("\n", 0, match.start()) + 1
                 raw_line = lines[line_no - 1] if line_no <= len(lines) else match.group(0)
-                snippet = _escape_diag(" ".join(raw_line.strip().split())[:200]) or name
+                redacted_line = _redact_inline_secrets(" ".join(raw_line.strip().split()))
+                snippet = _escape_diag(redacted_line[:200]) or name
                 comment_only = _is_comment_line(raw_line)
                 verdict = "needs_validation" if comment_only else "confirmed"
                 confidence = "low" if comment_only else base_confidence
