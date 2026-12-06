@@ -5,7 +5,7 @@
 |---|---|
 | Requirements | Security requirements, abuse cases, compliance mapping |
 | Design | Threat model, architecture review, privacy impact assessment |
-| Implementation | Secure coding rules (TSAR), pair review, static analysis |
+| Implementation | Secure coding rules (AIGENT-SECURITY), pair review, static analysis |
 | Testing | SAST, DAST, fuzzing, penetration, chaos |
 | Deployment | Signed artifacts, SBOM, admission control |
 | Operations | Monitoring, patch management, incident response |

@@ -1,24 +1,24 @@
 # Claude Code Enforcement Integration
 
-This integration uses Claude Code's native command hooks to bind TSAR policy loading and the TSAR tool boundary to one supported provider runtime.
+This integration uses Claude Code's native command hooks to bind AIGENT-SECURITY policy loading and the AIGENT-SECURITY tool boundary to one supported provider runtime.
 
 ## What it enforces
 
 The supplied configuration is a **strict file-tool profile**:
 
-1. **Before each user prompt reaches Claude:** `UserPromptSubmit` runs the TSAR upstream verifier, pins one immutable upstream commit, fetches the manifest and selected policies, validates their SHA-256 values, and places verified policy files in a per-user cache outside the project tree.
+1. **Before each user prompt reaches Claude:** `UserPromptSubmit` runs the AIGENT-SECURITY upstream verifier, pins one immutable upstream commit, fetches the manifest and selected policies, validates their SHA-256 values, and places verified policy files in a per-user cache outside the project tree.
 2. **Mandatory policy reading:** the hook injects the exact cache paths into Claude's context. `PreToolUse` blocks every non-policy tool call until Claude successfully reads every required policy file with the `Read` tool. `PostToolUse` verifies the file bytes again and records each successful policy read.
 3. **Tool boundary:** after policy reading, `PreToolUse` authorizes only the registered file tools `Read`, `Glob`, `Grep`, `LS`, `Write`, `Edit`, and `NotebookEdit`. Reads require `repo:read`; writes require `repo:write`. Paths must resolve inside the project root, except exact pinned policy-cache files during the mandatory-read phase.
-4. **Native permission prompts remain active:** an authorized TSAR hook returns no `allow` decision. Claude Code's own permission system still decides whether a write tool may proceed.
-5. **Audit:** pre-tool allow/deny decisions and post-tool success/failure events are appended to a per-project, per-session JSONL file under the user's TSAR audit directory. Audit write failure blocks a pre-tool action.
+4. **Native permission prompts remain active:** an authorized AIGENT-SECURITY hook returns no `allow` decision. Claude Code's own permission system still decides whether a write tool may proceed.
+5. **Audit:** pre-tool allow/deny decisions and post-tool success/failure events are appended to a per-project, per-session JSONL file under the user's AIGENT-SECURITY audit directory. Audit write failure blocks a pre-tool action.
 6. **Fail-closed behavior:** upstream failure, stale/missing policy state, altered cache content, unregistered tools, path escape, missing scopes, hook errors, and hook timeouts block the prompt or tool action when the configured Claude Code version supports `onFailure: block`.
 
 ## Installation
 
-Install the TSAR CLI package into the same Python environment used by Claude Code:
+Install the AIGENT-SECURITY CLI package into the same Python environment used by Claude Code:
 
 ```powershell
-python -m pip install -e .\tools\tsar-cli
+python -m pip install -e .\tools\aigent-sec-cli
 ```
 
 Copy `integrations/claude-code/settings.json` into the target project's `.claude/settings.json`, merging it with existing settings rather than replacing unrelated project configuration.
@@ -32,9 +32,9 @@ The example enables:
 - `repo:read` for file reads and search.
 - `repo:write` for file edits and writes.
 
-Remove `repo:write` from `TSAR_CLAUDE_SCOPES` to make the profile read-only. These scopes are host-side configuration; tool arguments cannot grant themselves scopes. Claude Code's native permission prompts remain in force for write operations.
+Remove `repo:write` from `AIGENT_SECURITY_CLAUDE_SCOPES` to make the profile read-only. These scopes are host-side configuration; tool arguments cannot grant themselves scopes. Claude Code's native permission prompts remain in force for write operations.
 
-Selected policy domains are configured through `TSAR_CLAUDE_DOMAINS`. The default profile is `development,agentic_ai,ai_security,secrets`, in addition to the four mandatory core policy files.
+Selected policy domains are configured through `AIGENT_SECURITY_CLAUDE_DOMAINS`. The default profile is `development,agentic_ai,ai_security,secrets`, in addition to the four mandatory core policy files.
 
 ## Deliberate restrictions
 
@@ -51,7 +51,7 @@ This restriction avoids treating arbitrary shell commands, external network acce
 ## Required Claude Code version and file mentions
 
 - Require Claude Code **v2.1.295 or later** so command-hook `onFailure: "block"` is supported. Without this, a missing or timed-out hook may fail open.
-- Claude Code **v2.1.299 or later** supports `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1`. Set this in the user's or administrator's settings/environment, not only in the project settings file: project settings do not apply this environment variable. The TSAR hook checks that the variable is present and equal to `1` before allowing prompts or tools. This disables the `@file` path that can bypass `PreToolUse` Read hooks.
+- Claude Code **v2.1.299 or later** supports `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1`. Set this in the user's or administrator's settings/environment, not only in the project settings file: project settings do not apply this environment variable. The AIGENT-SECURITY hook checks that the variable is present and equal to `1` before allowing prompts or tools. This disables the `@file` path that can bypass `PreToolUse` Read hooks.
 - Example user-level setting in `~/.claude/settings.json` (merge with existing settings):
 
 ```json

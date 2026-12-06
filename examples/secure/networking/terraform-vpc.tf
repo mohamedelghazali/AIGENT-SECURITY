@@ -3,7 +3,7 @@ resource "aws_vpc" "main" {
   enable_dns_hostnames = true
   enable_dns_support   = true
 
-  tags = { Name = "tsar-vpc" }
+  tags = { Name = "aigent-security-vpc" }
 }
 
 resource "aws_vpc_flow_log" "main" {
@@ -29,7 +29,7 @@ resource "aws_subnet" "private" {
   availability_zone = data.aws_availability_zones.available.names[count.index]
 
   map_public_ip_on_launch = false
-  tags = { Name = "tsar-private-${count.index}" }
+  tags = { Name = "aigent-security-private-${count.index}" }
 }
 
 resource "aws_subnet" "public" {
@@ -38,7 +38,7 @@ resource "aws_subnet" "public" {
   cidr_block              = cidrsubnet(aws_vpc.main.cidr_block, 8, count.index + 10)
   availability_zone       = data.aws_availability_zones.available.names[count.index]
   map_public_ip_on_launch = false
-  tags = { Name = "tsar-public-${count.index}" }
+  tags = { Name = "aigent-security-public-${count.index}" }
 }
 
 resource "aws_flow_log" "vpc" {
@@ -49,7 +49,7 @@ resource "aws_flow_log" "vpc" {
 }
 
 resource "aws_cloudwatch_log_group" "flow_log" {
-  name              = "/aws/vpc/tsar-flow-logs"
+  name              = "/aws/vpc/aigent-security-flow-logs"
   retention_in_days = 365
   kms_key_id        = aws_kms_key.flow_log.arn
 }

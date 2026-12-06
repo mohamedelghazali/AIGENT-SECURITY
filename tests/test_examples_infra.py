@@ -54,16 +54,16 @@ def test_tf_database_rules_reference_the_rds_security_group():
 
 def test_k8s_tls_secret_is_managed_externally():
     text = (K8S / "secret.yaml").read_text()
-    assert "name: tsar-app-tls" in text
+    assert "name: aigent-security-app-tls" in text
     assert "type: kubernetes.io/tls" in text
-    assert "key: tsar/app/tls_crt" in text
-    assert "key: tsar/app/tls_key" in text
+    assert "key: aigent-security/app/tls_crt" in text
+    assert "key: aigent-security/app/tls_key" in text
     assert "-----BEGIN" not in text
 
 
 def test_k8s_deployment_marks_image_as_required_release_input():
     text = (K8S / "deployment.yaml").read_text()
-    assert "image: registry.example.com/tsar-app@sha256:REPLACE_WITH_VERIFIED_64_HEX_DIGEST" in text
+    assert "image: registry.example.com/aigent-security-app@sha256:REPLACE_WITH_VERIFIED_64_HEX_DIGEST" in text
 
 
 def test_infra_workflow_validates_external_secret_with_pinned_schema():

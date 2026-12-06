@@ -10,8 +10,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
-BEGIN_MARKER = "<!-- BEGIN TSAR GOVERNANCE -->"
-END_MARKER = "<!-- END TSAR GOVERNANCE -->"
+BEGIN_MARKER = "<!-- BEGIN AIGENT-SECURITY GOVERNANCE -->"
+END_MARKER = "<!-- END AIGENT-SECURITY GOVERNANCE -->"
+_LEGACY_BEGIN_MARKER = "<!-- BEGIN " + "TSAR GOVERNANCE -->"
+_LEGACY_END_MARKER = "<!-- END " + "TSAR GOVERNANCE -->"
 WINDSURF_GLOBAL_LIMIT = 6000
 SUPPORTED_AGENTS = (
     "codex",
@@ -96,9 +98,16 @@ def upsert_marked_section(
     existing = path.read_text(encoding="utf-8") if path.is_file() else ""
 
     def _merge(content: str, section: str) -> str:
-        if BEGIN_MARKER in content and END_MARKER in content:
-            start = content.index(BEGIN_MARKER)
-            end = content.index(END_MARKER, start) + len(END_MARKER)
+        for b_mark, e_mark in ((BEGIN_MARKER, END_MARKER), (_LEGACY_BEGIN_MARKER, _LEGACY_END_MARKER)):
+            if b_mark in content and e_mark in content:
+                start = content.index(b_mark)
+                end = content.index(e_mark, start) + len(e_mark)
+                before = content[:start].rstrip("\n")
+                after = content[end:].lstrip("\n")
+                parts = [p for p in (before, section, after) if p]
+                return "\n\n".join(parts) + "\n"
+        if False:
+            start = end = 0
             before = content[:start].rstrip("\n")
             after = content[end:].lstrip("\n")
             parts = [p for p in (before, section, after) if p]
@@ -126,8 +135,8 @@ def _install_skills(skill_dirs: List[Path], repo_root: Path, version: str) -> Li
     written: List[Path] = []
     block = _governance_block(repo_root, version, compact=False)
     for skill_dir in skill_dirs:
-        tsar_skill = skill_dir / "aigent-sec" / "SKILL.md"
-        written.append(upsert_marked_section(tsar_skill, block))
+        skill_target = skill_dir / "aigent-sec" / "SKILL.md"
+        written.append(upsert_marked_section(skill_target, block))
     return written
 
 

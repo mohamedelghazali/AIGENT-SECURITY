@@ -1,4 +1,4 @@
-// TSAR reference implementation: Swift/iOS secure patterns.
+// AIGENT-SECURITY reference implementation: Swift/iOS secure patterns.
 // Dependencies: CryptoKit (Apple), Argon2Swift (or libsodium via SwiftPM)
 import Foundation
 import CryptoKit

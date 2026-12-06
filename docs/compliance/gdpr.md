@@ -1,7 +1,7 @@
 # GDPR Mapping
 
 ## Principles (Article 5)
-| Principle | TSAR Rules |
+| Principle | AIGENT-SECURITY Rules |
 |---|---|
 | Lawfulness, fairness, transparency | rules/data/pii-handling.md |
 | Purpose limitation | rules/data/pii-handling.md |
@@ -12,7 +12,7 @@
 | Accountability | docs/operations-runbook.md, docs/incident-response.md |
 
 ## Data Subject Rights
-| Right | TSAR Rules |
+| Right | AIGENT-SECURITY Rules |
 |---|---|
 | Access (Art. 15) | rules/data/pii-handling.md (data mapping) |
 | Rectification (Art. 16) | rules/data/data-migration.md |

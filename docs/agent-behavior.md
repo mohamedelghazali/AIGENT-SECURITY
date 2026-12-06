@@ -1,6 +1,6 @@
 # Agent Behavior Specification
 
-Defines how a TSAR-compliant agent behaves.
+Defines how a AIGENT-SECURITY-compliant agent behaves.
 
 ## Initialization
 1. Fetch `manifest.yaml`.

@@ -1,6 +1,6 @@
-name: 'TSAR Verify'
-description: 'Run TSAR secret scanner and secure review on a target path.'
-author: 'TSAR'
+name: 'AIGENT-SECURITY Verify'
+description: 'Run AIGENT-SECURITY secret scanner and secure review on a target path.'
+author: 'AIGENT-SECURITY'
 
 branding:
   icon: 'shield'
@@ -19,8 +19,12 @@ inputs:
     description: 'Fail if any HIGH severity finding is detected'
     required: false
     default: 'true'
+  ref:
+    description: 'AIGENT-SECURITY repository ref (branch, tag, or full commit SHA)'
+    required: false
+    default: ''
   tsar_ref:
-    description: 'TSAR repository ref (branch, tag, or full commit SHA)'
+    description: 'Legacy alias for ref retained for backward compatibility'
     required: false
     default: 'feb955ecd7f98edcac365e3a2c9f05e0c7dfd0b5'
   python_version:
@@ -44,25 +48,25 @@ runs:
       with:
         python-version: ${{ inputs.python_version }}
 
-    - name: Fetch TSAR
+    - name: Fetch AIGENT-SECURITY
       shell: bash
       env:
-        TSAR_REF: ${{ inputs.tsar_ref }}
+        AIGENT_SECURITY_REF: ${{ inputs.ref != '' && inputs.ref || inputs.tsar_ref }}
       run: |
         set -euo pipefail
-        if [[ -z "$TSAR_REF" ]]; then
-          echo "::error::tsar_ref must not be empty"
+        if [[ -z "$AIGENT_SECURITY_REF" ]]; then
+          echo "::error::ref must not be empty"
           exit 1
         fi
-        if [[ ! "$TSAR_REF" =~ ^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$ ]] && ! git check-ref-format "refs/heads/$TSAR_REF" >/dev/null 2>&1; then
-          echo "::error::Invalid tsar_ref; use a valid branch, tag-like ref, or full commit SHA"
+        if [[ ! "$AIGENT_SECURITY_REF" =~ ^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$ ]] && ! git check-ref-format "refs/heads/$AIGENT_SECURITY_REF" >/dev/null 2>&1; then
+          echo "::error::Invalid ref; use a valid branch, tag-like ref, or full commit SHA"
           exit 1
         fi
-        mkdir -p "$RUNNER_TEMP/tsar"
-        git -C "$RUNNER_TEMP/tsar" init
-        git -C "$RUNNER_TEMP/tsar" remote add origin https://github.com/mohamedelghazali/TSAR.git
-        git -C "$RUNNER_TEMP/tsar" fetch --depth 1 origin "$TSAR_REF"
-        git -C "$RUNNER_TEMP/tsar" checkout --detach FETCH_HEAD
+        mkdir -p "$RUNNER_TEMP/aigent-security"
+        git -C "$RUNNER_TEMP/aigent-security" init
+        git -C "$RUNNER_TEMP/aigent-security" remote add origin https://github.com/mohamedelghazali/AIGENT-SECURITY.git
+        git -C "$RUNNER_TEMP/aigent-security" fetch --depth 1 origin "$AIGENT_SECURITY_REF"
+        git -C "$RUNNER_TEMP/aigent-security" checkout --detach FETCH_HEAD
 
     - name: Secret scan
       id: scan
@@ -73,12 +77,12 @@ runs:
         FAIL_ON_HIGH: ${{ inputs.fail_on_high }}
       run: |
         set +e
-        python "$RUNNER_TEMP/tsar/skills/secret-scanner/scanner.py" "$TARGET" > "$RUNNER_TEMP/secrets.txt" 2>&1
+        python "$RUNNER_TEMP/aigent-security/skills/secret-scanner/scanner.py" "$TARGET" > "$RUNNER_TEMP/secrets.txt" 2>&1
         SECRETS_RC=$?
         SECRETS_COUNT=$(grep -c '^BLOCK:' "$RUNNER_TEMP/secrets.txt" || true)
         echo "secrets_found=$SECRETS_COUNT" >> "$GITHUB_OUTPUT"
 
-        python "$RUNNER_TEMP/tsar/skills/secure-review/review.py" "$TARGET" > "$RUNNER_TEMP/review.txt" 2>&1
+        python "$RUNNER_TEMP/aigent-security/skills/secure-review/review.py" "$TARGET" > "$RUNNER_TEMP/review.txt" 2>&1
         REVIEW_RC=$?
         HIGH_COUNT=$(grep -c '^HIGH:' "$RUNNER_TEMP/review.txt" || true)
         echo "high_findings=$HIGH_COUNT" >> "$GITHUB_OUTPUT"

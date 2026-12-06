@@ -2,16 +2,16 @@
 
 ## Purpose
 
-This contract defines how a supported agent integration must apply TSAR before, during, and after engineering work. It closes the gap between making TSAR instructions available and proving that an integration actually invoked the policy and verification steps.
+This contract defines how a supported agent integration must apply AIGENT-SECURITY before, during, and after engineering work. It closes the gap between making AIGENT-SECURITY instructions available and proving that an integration actually invoked the policy and verification steps.
 
-The contract is an integration boundary, not a claim that TSAR can change model weights, override provider system instructions, or force arbitrary closed models to comply. Enforcement is only claimed for execution paths controlled by an adapter, runtime, repository hook, or CI gate.
+The contract is an integration boundary, not a claim that AIGENT-SECURITY can change model weights, override provider system instructions, or force arbitrary closed models to comply. Enforcement is only claimed for execution paths controlled by an adapter, runtime, repository hook, or CI gate.
 
 ## Enforcement levels
 
-| Level | Integration capability | What TSAR may claim |
+| Level | Integration capability | What AIGENT-SECURITY may claim |
 |---|---|---|
-| E0 — Reference only | User or agent can read TSAR documentation | Guidance is available; no execution enforcement |
-| E1 — Instruction bootstrap | Agent project/global instructions point to TSAR | Bootstrap is configured; loading and compliance are not guaranteed |
+| E0 — Reference only | User or agent can read AIGENT-SECURITY documentation | Guidance is available; no execution enforcement |
+| E1 — Instruction bootstrap | Agent project/global instructions point to AIGENT-SECURITY | Bootstrap is configured; loading and compliance are not guaranteed |
 | E2 — Preflight adapter | A controlled adapter invokes the pinned upstream verifier before task execution and blocks on failure | Preflight is enforced on that adapter path |
 | E3 — Tool boundary | The adapter checks tool/action requests against the task policy and authorization scope before dispatch | Covered tool calls are gated; uncovered tools are not |
 | E4 — Output/commit gate | Generated changes are scanned and policy checks run before acceptance or merge | Covered repository changes are gated by the configured checks |
@@ -27,7 +27,7 @@ An integration must report its actual highest level and the specific paths cover
 Before starting a security-sensitive engineering task, the adapter MUST:
 
 1. Identify the agent/runtime and its integration mode.
-2. Resolve the authoritative TSAR repository and immutable commit SHA.
+2. Resolve the authoritative AIGENT-SECURITY repository and immutable commit SHA.
 3. Fetch and validate the manifest and all four core directives from that same commit.
 4. Validate repository identity, manifest schema, strict mode, and fail-closed settings.
 5. Select applicable domains from the manifest. Heuristic selection may propose domains, but the adapter must permit explicit operator overrides and must not silently omit an explicitly selected domain.
@@ -39,7 +39,7 @@ A branch name such as `main` is a discovery reference, not immutable provenance.
 
 The adapter MUST provide the model with the verified policy context before implementation begins. The context MUST identify:
 
-- TSAR repository and immutable commit SHA.
+- AIGENT-SECURITY repository and immutable commit SHA.
 - Manifest version and manifest SHA-256.
 - Four core directive paths and their content hashes.
 - Applicable domain names, rule paths, and content hashes.
@@ -52,7 +52,7 @@ Do not report a policy file as loaded merely because its URL or path was supplie
 
 Where an integration controls tool dispatch, it SHOULD classify each proposed action before execution. At minimum, the adapter must distinguish read-only inspection, repository modification, external network access, credential/secret access, deployment, and irreversible actions.
 
-The adapter MUST enforce the user's authorization and the platform's permission boundary independently of TSAR. TSAR policy cannot grant permissions the user or platform did not grant. High-impact or irreversible actions require the explicit approval required by the host platform and the applicable TSAR rules.
+The adapter MUST enforce the user's authorization and the platform's permission boundary independently of AIGENT-SECURITY. AIGENT-SECURITY policy cannot grant permissions the user or platform did not grant. High-impact or irreversible actions require the explicit approval required by the host platform and the applicable AIGENT-SECURITY rules.
 
 If the integration cannot intercept tool calls, it MUST report E3 as unsupported rather than imply runtime enforcement.
 
@@ -73,7 +73,7 @@ For each controlled task, the adapter SHOULD emit a machine-readable record cont
 
 - Task/run identifier and timestamp.
 - Agent/runtime and adapter version.
-- TSAR commit SHA, manifest version/hash, and loaded policy hashes.
+- AIGENT-SECURITY commit SHA, manifest version/hash, and loaded policy hashes.
 - Selected domains and enforcement level.
 - Checks executed, versions, exit codes, and artifact hashes.
 - Checks skipped, with explicit reasons.
@@ -97,7 +97,7 @@ The adapter may provide non-executable explanatory guidance about the failure, b
 
 An adapter claiming E2 or higher MUST provide automated tests demonstrating:
 
-1. A valid immutable TSAR snapshot is loaded and its SHA is recorded.
+1. A valid immutable AIGENT-SECURITY snapshot is loaded and its SHA is recorded.
 2. A changed manifest or policy file changes the recorded hash.
 3. An unavailable manifest or missing core directive blocks the task.
 4. A stale or mixed-commit policy set is rejected.
@@ -113,12 +113,12 @@ A conformance test suite must test the adapter's real invocation path. Unit test
 
 ### Output verification and evidence API
 
-The `tools/aigent-sec-cli/output_verification.py` module provides a fail-closed E4 building block. It hashes actual changed files, binds observed check results to immutable TSAR and manifest provenance, records skipped/missing/failed checks, and refuses acceptance unless every trusted required check is PASS. Its JSON digest detects record modification but is not a signature or tamper-proof attestation. E4 is not claimed for an agent integration until the host invokes this gate for every covered change, obtains checks from real processes, protects required-check configuration and evidence storage, blocks bypasses, and passes host-level conformance tests.
+The `tools/aigent-sec-cli/output_verification.py` module provides a fail-closed E4 building block. It hashes actual changed files, binds observed check results to immutable AIGENT-SECURITY and manifest provenance, records skipped/missing/failed checks, and refuses acceptance unless every trusted required check is PASS. Its JSON digest detects record modification but is not a signature or tamper-proof attestation. E4 is not claimed for an agent integration until the host invokes this gate for every covered change, obtains checks from real processes, protects required-check configuration and evidence storage, blocks bypasses, and passes host-level conformance tests.
 
 
 ### E5 output-verification attestation integration
 
-Every lifecycle task plan includes an `output_verification` gate. Before an authorized reviewer can sign this gate, TSAR validates the referenced E4 evidence schema and digest, requires a PASS decision, and confirms every mandatory check is PASS with exit code 0 and no missing or failed checks. The Ed25519 reviewer attestation then binds the exact evidence file hash, lifecycle context, upstream commit, reviewer identity, gate decision and timestamp. The reviewer private key remains external. See [E5 Output Attestation](e5-output-attestation.md). This integration covers the controlled lifecycle CLI/audit path; it does not automatically intercept every provider or host write path.
+Every lifecycle task plan includes an `output_verification` gate. Before an authorized reviewer can sign this gate, AIGENT-SECURITY validates the referenced E4 evidence schema and digest, requires a PASS decision, and confirms every mandatory check is PASS with exit code 0 and no missing or failed checks. The Ed25519 reviewer attestation then binds the exact evidence file hash, lifecycle context, upstream commit, reviewer identity, gate decision and timestamp. The reviewer private key remains external. See [E5 Output Attestation](e5-output-attestation.md). This integration covers the controlled lifecycle CLI/audit path; it does not automatically intercept every provider or host write path.
 
 ## Compatibility reporting
 
@@ -134,11 +134,11 @@ Every supported-agent entry must state:
 
 A prompt file, Agent Skill, MCP tool description, or repository instruction file alone is E0/E1. It is not E2+ unless the host integration demonstrably invokes and enforces the corresponding control.
 
-## Current TSAR implementation boundary
+## Current AIGENT-SECURITY implementation boundary
 
-The repository provides policy files, agent instructions and skills, an immutable upstream preflight verifier, the `tsar agent-gate` launch adapter, a reusable `ToolBoundary` dispatch API, lifecycle planning and initialization, local scanning, repository CI, and signed lifecycle evidence primitives. Automated tests cover the CLI launch gate and the reusable dispatch boundary.
+The repository provides policy files, agent instructions and skills, an immutable upstream preflight verifier, the `aigent-sec agent-gate` launch adapter, a reusable `ToolBoundary` dispatch API, lifecycle planning and initialization, local scanning, repository CI, and signed lifecycle evidence primitives. Automated tests cover the CLI launch gate and the reusable dispatch boundary.
 
-The current E2 claim applies only to commands launched through `tsar agent-gate`. The `ToolBoundary` API is an E3 building block, not proof that any named provider integration intercepts every tool call. A host integration must register tools in trusted code, supply authenticated identity/scopes, verify action-bound approvals, persist audit events, route every covered invocation through the boundary, and pass host-level bypass/conformance tests before E3 can be claimed for that integration. Closed or chat-only model products that expose no supported pre-execution or tool-dispatch integration remain outside TSAR's direct enforcement boundary.
+The current E2 claim applies only to commands launched through `aigent-sec agent-gate`. The `ToolBoundary` API is an E3 building block, not proof that any named provider integration intercepts every tool call. A host integration must register tools in trusted code, supply authenticated identity/scopes, verify action-bound approvals, persist audit events, route every covered invocation through the boundary, and pass host-level bypass/conformance tests before E3 can be claimed for that integration. Closed or chat-only model products that expose no supported pre-execution or tool-dispatch integration remain outside AIGENT-SECURITY's direct enforcement boundary.
 
 
 ### E6 reference host integration
@@ -149,6 +149,6 @@ E6 may be claimed only for a concrete host runtime whose actual invocation and t
 
 ### Provider integration: Claude Code
 
-TSAR provides a Claude Code native command-hook profile in `integrations/claude-code/settings.json`. `UserPromptSubmit` performs fail-closed upstream verification and injects paths to hash-verified policy files; `PreToolUse` prevents all other tool calls until every required policy file has been successfully read, then routes the supported file tools through `ToolBoundary`. `PostToolUse` records successful policy reads and provider tool outcomes. The strict profile blocks Bash, PowerShell, subagents, web, MCP, and unknown tools. See [Claude Code enforcement](claude-code-enforcement.md).
+AIGENT-SECURITY provides a Claude Code native command-hook profile in `integrations/claude-code/settings.json`. `UserPromptSubmit` performs fail-closed upstream verification and injects paths to hash-verified policy files; `PreToolUse` prevents all other tool calls until every required policy file has been successfully read, then routes the supported file tools through `ToolBoundary`. `PostToolUse` records successful policy reads and provider tool outcomes. The strict profile blocks Bash, PowerShell, subagents, web, MCP, and unknown tools. See [Claude Code enforcement](claude-code-enforcement.md).
 
 This is a concrete integration for the supported Claude Code hook path, not universal provider enforcement. Its live conformance must be tested on the target Claude Code version and environment. Claude Code's `@file` mentions bypass Read tool hooks, so the user or administrator must disable file mentions using the documented user/managed setting; project settings alone do not enforce that environment variable.

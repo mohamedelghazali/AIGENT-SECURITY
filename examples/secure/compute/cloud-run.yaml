@@ -1,7 +1,7 @@
 apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
-  name: tsar-app
+  name: aigent-security-app
   annotations:
     run.googleapis.com/ingress: internal-and-cloud-load-balancing
     run.googleapis.com/execution-environment: gen2
@@ -12,13 +12,13 @@ spec:
         autoscaling.knative.dev/minScale: "1"
         autoscaling.knative.dev/maxScale: "20"
         run.googleapis.com/cloudsql-instances: "project:region:instance"
-        run.googleapis.com/vpc-access-connector: projects/project/locations/region/connectors/tsar
+        run.googleapis.com/vpc-access-connector: projects/project/locations/region/connectors/aigent-security
         run.googleapis.com/vpc-access-egress: private-ranges-only
     spec:
-      serviceAccountName: tsar-app@project.iam.gserviceaccount.com
+      serviceAccountName: aigent-security-app@project.iam.gserviceaccount.com
       containers:
         - name: app
-          image: europe-west1-docker.pkg.dev/project/tsar/app@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          image: europe-west1-docker.pkg.dev/project/aigent-security/app@sha256:0000000000000000000000000000000000000000000000000000000000000000
           ports:
             - containerPort: 8443
           env:
@@ -27,7 +27,7 @@ spec:
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: tsar-db
+                  name: aigent-security-db
                   key: password
           resources:
             limits:

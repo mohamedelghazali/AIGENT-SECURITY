@@ -18,7 +18,7 @@
 - [ ] Just-in-time privilege elevation.
 
 ## Verification
-- Run `tsar scan` on Envoy, Cilium, and Terraform configs.
+- Run `aigent-sec scan` on Envoy, Cilium, and Terraform configs.
 - Validate certificates with `openssl s_client -connect host:443 -tls1_3`.
 - Verify DNSSEC with `dig +dnssec`.
 - Test WAF with OWASP ZAP in staging.

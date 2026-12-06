@@ -1,4 +1,4 @@
--- TSAR reference: RLS-enabled multi-tenant schema.
+-- AIGENT-SECURITY reference: RLS-enabled multi-tenant schema.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE SCHEMA IF NOT EXISTS app;
@@ -36,11 +36,11 @@ CREATE POLICY orders_tenant_isolation ON app.orders
     USING (tenant_id = current_setting('app.current_tenant', true)::uuid)
     WITH CHECK (tenant_id = current_setting('app.current_tenant', true)::uuid);
 
-CREATE ROLE tsar_app NOLOGIN;
-GRANT USAGE ON SCHEMA app TO tsar_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON app.users, app.orders TO tsar_app;
-GRANT SELECT ON app.tenants TO tsar_app;
+CREATE ROLE aigent_security_app NOLOGIN;
+GRANT USAGE ON SCHEMA app TO aigent_security_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON app.users, app.orders TO aigent_security_app;
+GRANT SELECT ON app.tenants TO aigent_security_app;
 
-ALTER ROLE tsar_app SET search_path = app;
-ALTER ROLE tsar_app SET statement_timeout = '10s';
-ALTER ROLE tsar_app SET idle_in_transaction_session_timeout = '30s';
+ALTER ROLE aigent_security_app SET search_path = app;
+ALTER ROLE aigent_security_app SET statement_timeout = '10s';
+ALTER ROLE aigent_security_app SET idle_in_transaction_session_timeout = '30s';

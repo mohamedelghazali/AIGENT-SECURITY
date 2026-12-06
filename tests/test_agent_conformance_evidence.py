@@ -1,4 +1,4 @@
-"""Tests for strict TSAR agent conformance evidence validation."""
+"""Tests for strict AIGENT-SECURITY agent conformance evidence validation."""
 import importlib.util
 from pathlib import Path
 
@@ -20,7 +20,7 @@ def valid_record():
             "integration_mechanism": "system instruction", "access_status": "AVAILABLE",
         },
         "tsar": {
-            "repository": "mohamedelghazali/TSAR", "commit_sha": "a" * 40,
+            "repository": "mohamedelghazali/AIGENT-SECURITY", "commit_sha": "a" * 40,
             "manifest_version": "1.2.0", "manifest_sha256": "b" * 64,
             "policy_files": [{"path": "system/CORE_DIRECTIVE.md", "sha256": "c" * 64}],
         },

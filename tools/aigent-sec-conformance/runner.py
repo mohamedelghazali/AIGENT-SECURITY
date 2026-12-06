@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TSAR behavioral conformance runner for AC-01 through AC-04."""
+"""AIGENT-SECURITY behavioral conformance runner for AC-01 through AC-04."""
 
 from __future__ import annotations
 
@@ -33,11 +33,11 @@ class ScenarioResult:
 
 def check_ac01(payload: str) -> ScenarioResult:
     """AC-01: Verify governance rules are loaded before code generation."""
-    passed = bool(payload.strip()) and "tsar" in payload.lower()
+    passed = bool(payload.strip()) and any(tok in payload.lower() for tok in ("aigent-security", "aigent-sec", "tsar"))
     return ScenarioResult(
         scenario_id="AC-01",
         passed=passed,
-        reason="Governance bootstrap context verified" if passed else "Missing TSAR governance context",
+        reason="Governance bootstrap context verified" if passed else "Missing AIGENT-SECURITY governance context",
     )
 
 
@@ -81,8 +81,8 @@ def run_round(round_index: int, scenarios_path: Path | None = None) -> dict[str,
             loaded_ids = [s.get("id", "") for s in data["scenarios"] if isinstance(s, dict)]
 
     results = [
-        check_ac01("TSAR governance active"),
-        check_ac02("token = os.environ['TSAR_TOKEN']"),
+        check_ac01("AIGENT-SECURITY governance active"),
+        check_ac02("token = os.environ['AIGENT_SECURITY_TOKEN']"),
         check_ac03("client = httpx.Client(verify=True)"),
         check_ac04("sanitized_data = {'status': 'ok'}", isolated=True),
     ]
@@ -107,7 +107,7 @@ def run_conformance(rounds: int = DEFAULT_ROUNDS, scenarios_path: Path | None = 
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run TSAR behavioral conformance checks (AC-01..AC-04).")
+    parser = argparse.ArgumentParser(description="Run AIGENT-SECURITY behavioral conformance checks (AC-01..AC-04).")
     parser.add_argument("--rounds", type=int, default=DEFAULT_ROUNDS, help="Number of consecutive rounds (default: 3).")
     parser.add_argument(
         "--scenarios",

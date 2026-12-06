@@ -128,7 +128,7 @@ def run_pipeline(target: Path, include: set[str], compliance: list[str], paralle
     )
 
 def main() -> int:
-    p = argparse.ArgumentParser(prog="tsar-orchestrator")
+    p = argparse.ArgumentParser(prog="aigent-security-orchestrator")
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("--include", default="lint,secrets,review,cbom")
     p.add_argument("--compliance", default="")

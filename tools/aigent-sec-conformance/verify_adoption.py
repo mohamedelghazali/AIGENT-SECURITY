@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified deterministic adoption and capability verification engine for TSAR."""
+"""Unified deterministic adoption and capability verification engine for AIGENT-SECURITY."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 _ADOPTION_RESPONSE_PATH = Path(__file__).resolve().parent / "adoption_response.py"
 _SPEC = importlib.util.spec_from_file_location(
-    "tsar_adoption_response", _ADOPTION_RESPONSE_PATH
+    "aigent_security_adoption_response", _ADOPTION_RESPONSE_PATH
 )
 assert _SPEC is not None and _SPEC.loader is not None
 _adoption_response = importlib.util.module_from_spec(_SPEC)
@@ -69,7 +69,7 @@ class RuntimeCapabilities:
 
 @dataclass
 class AdoptionRunInput:
-    """Inputs for deterministic evaluation of a TSAR adoption run."""
+    """Inputs for deterministic evaluation of a AIGENT-SECURITY adoption run."""
 
     repository_accessible: bool = True
     capabilities: RuntimeCapabilities = field(default_factory=RuntimeCapabilities)
@@ -118,7 +118,7 @@ def evaluate_adoption_run(run_input: AdoptionRunInput) -> AdoptionResponse:
             details=(
                 ""
                 if run_input.repository_accessible
-                else "TSAR repository is inaccessible."
+                else "AIGENT-SECURITY repository is inaccessible."
             ),
         )
     )
@@ -186,7 +186,7 @@ def evaluate_adoption_run(run_input: AdoptionRunInput) -> AdoptionResponse:
                 name="content_freshness",
                 passed=False,
                 details=(
-                    "Stale or mismatched TSAR content cannot establish "
+                    "Stale or mismatched AIGENT-SECURITY content cannot establish "
                     f"current adoption: {'; '.join(freshness_errors)}."
                 ),
             )
@@ -476,7 +476,7 @@ def _execute_local_consultation_verifier(root: Path) -> tuple[bool, bool, str]:
 def verify_local_repository_checkout(
     repo_root: Path | str | None = None,
 ) -> AdoptionResponse:
-    """Verify an actual TSAR repository checkout on local disk by executing real checks."""
+    """Verify an actual AIGENT-SECURITY repository checkout on local disk by executing real checks."""
 
     root = (
         Path(repo_root).resolve()

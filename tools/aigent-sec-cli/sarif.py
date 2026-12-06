@@ -1,4 +1,4 @@
-"""SARIF 2.1.0 emitter for TSAR findings."""
+"""SARIF 2.1.0 emitter for AIGENT-SECURITY findings."""
 import json
 from pathlib import Path
 
@@ -55,7 +55,7 @@ def emit(findings, out_path: Path):
         "version": "2.1.0",
         "runs": [{
             "tool": {"driver": {
-                "name": "TSAR",
+                "name": "AIGENT-SECURITY",
                 "version": "1.1.1",
                 "rules": list(rules.values()),
             }},

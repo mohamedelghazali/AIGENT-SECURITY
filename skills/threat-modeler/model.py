@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TSAR threat modeler: STRIDE skeleton from a description."""
+"""AIGENT-SECURITY threat modeler: STRIDE skeleton from a description."""
 import sys
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""Verify real TSAR file consultation via SHA-256 digests and reject unverified claims."""
+"""Verify real AIGENT-SECURITY file consultation via SHA-256 digests and reject unverified claims."""
 from __future__ import annotations
 
 import argparse
@@ -47,7 +47,7 @@ def compute_expected_digests(repo_root: Path) -> Dict[str, str]:
     for rel in REQUIRED_CONSULTATION_FILES:
         target = root / rel
         if not target.is_file():
-            raise FileNotFoundError(f"Required TSAR consultation file missing: {target}")
+            raise FileNotFoundError(f"Required AIGENT-SECURITY consultation file missing: {target}")
         digests[rel] = sha256_file(target)
     return digests
 
@@ -66,7 +66,7 @@ def verify_consultation(
     reasons: List[str] = []
 
     if llm_only_summary:
-        reasons.append("LLM-only summary rejected: real TSAR file consultation is required.")
+        reasons.append("LLM-only summary rejected: real AIGENT-SECURITY file consultation is required.")
 
     if unexecuted_claims:
         reasons.append(
@@ -108,7 +108,7 @@ def verify_consultation(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Verify real TSAR file consultation via SHA-256")
+    parser = argparse.ArgumentParser(description="Verify real AIGENT-SECURITY file consultation via SHA-256")
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--evidence", type=Path, default=None)
     parser.add_argument("--print-expected", action="store_true")

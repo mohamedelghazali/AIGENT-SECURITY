@@ -1,4 +1,4 @@
-"""Fail-closed launcher for agent commands with an upstream TSAR preflight gate.
+"""Fail-closed launcher for agent commands with an upstream AIGENT-SECURITY preflight gate.
 
 This adapter gates only the command it launches. It does not intercept tools
 used by an already-running agent or prove that the child agent obeys policy.
@@ -14,7 +14,7 @@ from typing import Callable, Sequence
 
 
 class AgentGateError(RuntimeError):
-    """Raised when TSAR preflight cannot authorize launching the child agent."""
+    """Raised when AIGENT-SECURITY preflight cannot authorize launching the child agent."""
 
 
 def run_agent(
@@ -46,7 +46,7 @@ def run_agent(
     try:
         preflight_rc = runner(argv, cwd=str(cwd) if cwd else None)
     except OSError as exc:
-        raise AgentGateError(f"Unable to execute TSAR upstream preflight: {exc}") from exc
+        raise AgentGateError(f"Unable to execute AIGENT-SECURITY upstream preflight: {exc}") from exc
 
     if preflight_rc != 0:
         raise AgentGateError(f"Upstream preflight exited with status {preflight_rc}; agent launch blocked")
@@ -80,9 +80,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Launch an agent command only after fail-closed TSAR upstream preflight"
+        description="Launch an agent command only after fail-closed AIGENT-SECURITY upstream preflight"
     )
-    parser.add_argument("--domain", action="append", default=[], help="Applicable TSAR domain; repeat as needed")
+    parser.add_argument("--domain", action="append", default=[], help="Applicable AIGENT-SECURITY domain; repeat as needed")
     parser.add_argument("--report", default=".tsar/preflight/agent-launch.json", help="Preflight JSON report path")
     parser.add_argument("--cwd", help="Working directory for preflight and child agent")
     parser.add_argument("command", nargs=argparse.REMAINDER, help="Child agent command after --")
@@ -96,7 +96,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             cwd=Path(args.cwd).expanduser().resolve() if args.cwd else None,
         )
     except AgentGateError as exc:
-        print(f"TSAR AGENT GATE: BLOCKED — {exc}", file=sys.stderr)
+        print(f"AIGENT-SECURITY AGENT GATE: BLOCKED — {exc}", file=sys.stderr)
         return 2
 
 

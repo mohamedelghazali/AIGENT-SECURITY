@@ -1,24 +1,24 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: tsar-app
-  namespace: tsar-example
+  name: aigent-security-app
+  namespace: aigent-security-example
 rules:
   - apiGroups: [""]
     resources: ["configmaps"]
-    resourceNames: ["tsar-app-config"]
+    resourceNames: ["aigent-security-app-config"]
     verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: tsar-app
-  namespace: tsar-example
+  name: aigent-security-app
+  namespace: aigent-security-example
 subjects:
   - kind: ServiceAccount
-    name: tsar-app
-    namespace: tsar-example
+    name: aigent-security-app
+    namespace: aigent-security-example
 roleRef:
   kind: Role
-  name: tsar-app
+  name: aigent-security-app
   apiGroup: rbac.authorization.k8s.io

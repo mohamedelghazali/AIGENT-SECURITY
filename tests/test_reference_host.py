@@ -33,9 +33,9 @@ CORE = {
 }
 DOMAIN = {"rules/development/secure-sdlc.md": b"# Secure SDLC\n"}
 MANIFEST = (
-    "repository: https://github.com/mohamedelghazali/TSAR\n"
+    "repository: https://github.com/mohamedelghazali/AIGENT-SECURITY\n"
     "version: 1.2.0\n"
-    "lifecycle:\n  fail_closed: true\n  fetch_before_task: true\n  check_url: https://raw.githubusercontent.com/mohamedelghazali/TSAR/main/manifest.yaml\n"
+    "lifecycle:\n  fail_closed: true\n  fetch_before_task: true\n  check_url: https://raw.githubusercontent.com/mohamedelghazali/AIGENT-SECURITY/main/manifest.yaml\n"
     "enforcement:\n  default_mode: strict\n  allow_advisory_fallback: false\n"
     "active_files:\n  core:\n"
     + "".join(f"    - {path}\n" for path in CORE)
@@ -58,7 +58,7 @@ def build_host(tmp_path, *, preflight_status="PASS", check_exit_codes=None, tamp
             report_path = Path(command[command.index("--report") + 1])
             report_path.write_text(json.dumps({
                 "status": preflight_status,
-                "repository": "mohamedelghazali/TSAR",
+                "repository": "mohamedelghazali/AIGENT-SECURITY",
                 "commit_sha": COMMIT,
                 "manifest_version": "1.2.0",
                 "manifest_sha256": hashes["manifest.yaml"],

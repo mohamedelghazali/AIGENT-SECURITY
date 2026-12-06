@@ -1,5 +1,5 @@
 #!/bin/bash
-# TSAR reference: quarterly restore test into isolated environment.
+# AIGENT-SECURITY reference: quarterly restore test into isolated environment.
 set -euo pipefail
 
 export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:?must be set}"

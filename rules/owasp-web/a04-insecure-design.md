@@ -10,7 +10,7 @@
 ## Deliverables per Feature
 - STRIDE model via skills/threat-modeler.
 - Data flow diagram with trust boundaries.
-- List of security requirements traced to TSAR rules.
+- List of security requirements traced to AIGENT-SECURITY rules.
 
 ## Forbidden
 - Shipping features without documented threat model for auth, payments, or PII flows.

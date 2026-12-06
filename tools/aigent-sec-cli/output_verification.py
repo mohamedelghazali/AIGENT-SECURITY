@@ -70,13 +70,13 @@ class OutputGate:
         if not task_id or not agent or not adapter_version:
             raise OutputGateError("Task, agent, and adapter identity are required")
         if not isinstance(tsar_commit_sha, str) or not _SHA1.fullmatch(tsar_commit_sha):
-            raise OutputGateError("TSAR commit SHA must be a 40-character immutable SHA")
+            raise OutputGateError("AIGENT-SECURITY commit SHA must be a 40-character immutable SHA")
         if not manifest_version or not isinstance(manifest_sha256, str) or not _SHA256.fullmatch(manifest_sha256):
             raise OutputGateError("Manifest version and SHA-256 are required")
         if enforcement_level not in {"E2", "E3", "E4", "E5", "E6"}:
             raise OutputGateError("Unsupported enforcement level")
         self.provenance = {
-            "repository": "mohamedelghazali/TSAR",
+            "repository": "mohamedelghazali/AIGENT-SECURITY",
             "commit_sha": tsar_commit_sha,
             "manifest_version": manifest_version,
             "manifest_sha256": manifest_sha256,

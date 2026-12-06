@@ -21,7 +21,7 @@ The boundary writes a decision event before dispatch. If that write fails, dispa
 ## Integration requirements
 
 1. Run the `agent-gate` preflight before task execution.
-2. Load verified TSAR policy context into the host-supported agent context mechanism.
+2. Load verified AIGENT-SECURITY policy context into the host-supported agent context mechanism.
 3. Register each exposed tool in trusted host code; do not accept model-supplied classifications, scopes, resource allowlists, or approval state.
 4. Route every call through the boundary and preserve the host platform's permission and approval controls.
 5. Add host conformance tests proving that the real tool dispatch path cannot bypass this boundary.

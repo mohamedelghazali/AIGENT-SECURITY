@@ -20,7 +20,7 @@ def test_sarif_output(tmp_path):
     assert data["version"] == "2.1.0"
     runs = data["runs"]
     assert len(runs) == 1
-    assert runs[0]["tool"]["driver"]["name"] == "TSAR"
+    assert runs[0]["tool"]["driver"]["name"] == "AIGENT-SECURITY"
     assert any("eval_usage" in rule["id"] for rule in runs[0]["tool"]["driver"]["rules"])
 
 def test_sarif_clean(tmp_path):

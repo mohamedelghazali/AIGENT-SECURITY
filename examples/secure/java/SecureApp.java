@@ -1,6 +1,6 @@
-// TSAR reference implementation: Java secure patterns.
+// AIGENT-SECURITY reference implementation: Java secure patterns.
 // Dependencies: org.bouncycastle:bcprov-jdk18on, com.password4j:password4j, com.auth0:java-jwt
-package com.tsar.examples;
+package com.aigent_security.examples;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;

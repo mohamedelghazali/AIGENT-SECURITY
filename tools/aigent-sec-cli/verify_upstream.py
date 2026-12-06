@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed verification of the authoritative TSAR upstream snapshot.
+"""Fail-closed verification of the authoritative AIGENT-SECURITY upstream snapshot.
 
 The manifest and policy files are fetched from one immutable commit SHA.
 This verifies repository state and availability; it does not prove that an
@@ -22,7 +22,7 @@ OWNER = "mohamedelghazali"
 REPO = "AIGENT-SECURITY"
 API = f"https://api.github.com/repos/{OWNER}/{REPO}"
 RAW = f"https://raw.githubusercontent.com/{OWNER}/{REPO}"
-USER_AGENT = "TSAR-Upstream-Verifier/1.0"
+USER_AGENT = "AIGENT-SECURITY-Upstream-Verifier/1.0"
 REQUIRED_CORE = {
     "system/CORE_DIRECTIVE.md",
     "system/DO_NOT_GENERATE.md",
@@ -77,7 +77,7 @@ def validate_manifest(manifest: dict[str, Any]) -> tuple[str, dict[str, list[str
         raise VerificationError("Manifest version is missing or is not valid semantic version text")
     repository = manifest.get("repository")
     if not isinstance(repository, str) or repository.rstrip("/") != f"https://github.com/{OWNER}/{REPO}":
-        raise VerificationError("Manifest repository identity does not match the trusted TSAR repository")
+        raise VerificationError("Manifest repository identity does not match the trusted AIGENT-SECURITY repository")
 
     lifecycle = manifest.get("lifecycle")
     enforcement = manifest.get("enforcement")
@@ -129,10 +129,10 @@ def validate_manifest(manifest: dict[str, Any]) -> tuple[str, dict[str, list[str
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify current TSAR upstream before security-sensitive work")
+    parser = argparse.ArgumentParser(description="Verify current AIGENT-SECURITY upstream before security-sensitive work")
     parser.add_argument("--domain", action="append", default=[], help="Applicable manifest domain; repeat as needed")
     parser.add_argument("--report", help="Write a JSON verification report to this path")
-    parser.add_argument("--repo-root", default=None, help="Optional local TSAR checkout for version consistency checks")
+    parser.add_argument("--repo-root", default=None, help="Optional local AIGENT-SECURITY checkout for version consistency checks")
     args = parser.parse_args()
 
     report: dict[str, Any] = {
@@ -241,7 +241,7 @@ def main() -> int:
             passed("local_version_consistency", f"VERSION and CLI package metadata match v{version}")
 
         report["status"] = "PASS"
-        print(f"TSAR PREFLIGHT: PASS")
+        print("AIGENT-SECURITY PREFLIGHT: PASS")
         print(f"Repository: {OWNER}/{REPO}")
         print(f"Pinned commit: {sha}")
         print(f"Manifest version: {version}")
@@ -250,7 +250,7 @@ def main() -> int:
         print(f"Domains loaded: {', '.join(selected)}")
     except Exception as exc:
         report["errors"].append(str(exc))
-        print(f"TSAR PREFLIGHT: FAIL — {exc}", file=sys.stderr)
+        print(f"AIGENT-SECURITY PREFLIGHT: FAIL — {exc}", file=sys.stderr)
         print("Security-sensitive implementation must stop until the failure is resolved.", file=sys.stderr)
 
     if args.report:

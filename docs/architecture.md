@@ -1,8 +1,8 @@
-# TSAR Architecture
+# AIGENT-SECURITY Architecture
 
 ## Purpose
 
-TSAR is a security governance layer for AI-assisted software development. It provides structured security rules and agent instructions, then checks code through local tools and repository automation. It is designed to reduce security defects—not to guarantee that every vulnerability is prevented.
+AIGENT-SECURITY is a security governance layer for AI-assisted software development. It provides structured security rules and agent instructions, then checks code through local tools and repository automation. It is designed to reduce security defects—not to guarantee that every vulnerability is prevented.
 
 ## Layers
 
@@ -29,9 +29,9 @@ TSAR is a security governance layer for AI-assisted software development. It pro
 
 ### During AI-Assisted Development
 1. The developer installs the instruction file for the selected agent.
-2. The instructions identify TSAR's manifest and relevant security rules.
+2. The instructions identify AIGENT-SECURITY's manifest and relevant security rules.
 3. The agent is asked to apply those rules while generating or modifying code.
-4. The developer runs TSAR scanners and reviews findings.
+4. The developer runs AIGENT-SECURITY scanners and reviews findings.
 
 Agent instructions are a guidance layer. They cannot force a provider or model to comply and must not be treated as a security boundary.
 
@@ -47,11 +47,11 @@ The [Mandatory Agent Adoption and Enforcement Contract](mandatory-agent-enforcem
 
 ## Runtime
 
-TSAR is not itself a runtime monitoring daemon, WAF, EDR, or SIEM. Runtime controls described by individual rules must be implemented in the target application or infrastructure and monitored by the team's chosen runtime security products.
+AIGENT-SECURITY is not itself a runtime monitoring daemon, WAF, EDR, or SIEM. Runtime controls described by individual rules must be implemented in the target application or infrastructure and monitored by the team's chosen runtime security products.
 
 ## Trust Boundaries
 
-| Boundary | Risk | TSAR / deployment control |
+| Boundary | Risk | AIGENT-SECURITY / deployment control |
 |---|---|---|
 | Agent ↔ User | Untrusted input and prompt injection | Applicable LLM and agentic-AI rules |
 | Agent ↔ Rules | Stale or unavailable instructions | Versioned manifest and local vendoring |

@@ -1,4 +1,4 @@
-"""TSAR reference: idempotent Kafka consumer with dedupe and DLQ."""
+"""AIGENT-SECURITY reference: idempotent Kafka consumer with dedupe and DLQ."""
 import json
 import os
 from confluent_kafka import Consumer, KafkaError, Producer
@@ -7,7 +7,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives import hashes
 import redis
 
-MASTER_KEY = bytes.fromhex(os.environ["TSAR_MASTER_KEY_HEX"])
+MASTER_KEY = bytes.fromhex(os.environ["AIGENT-SECURITY_MASTER_KEY_HEX"])
 redis_client = redis.Redis(host=os.environ["REDIS_HOST"], port=6379, ssl=True)
 
 def derive(purpose: bytes) -> bytes:
@@ -15,7 +15,7 @@ def derive(purpose: bytes) -> bytes:
         algorithm=hashes.SHA256(),
         length=32,
         salt=None,
-        info=b"tsar/kafka/" + purpose,
+        info=b"aigent-security/kafka/" + purpose,
     ).derive(MASTER_KEY)
 
 def decrypt_payload(envelope: bytes, topic: str) -> dict:
@@ -37,13 +37,13 @@ consumer = Consumer({
     "enable.auto.commit": False,
 })
 
-dlq = Producer({**consumer._conf, "client.id": "tsar-dlq"})
+dlq = Producer({**consumer._conf, "client.id": "aigent-security-dlq"})
 
 MAX_ATTEMPTS = 5
 DEDUPE_TTL_SECONDS = 86400
 
 def dedupe_key(topic: str, msg_key: bytes) -> str:
-    return f"tsar:kafka:dedupe:{topic}:{msg_key.hex()}"
+    return f"aigent-security:kafka:dedupe:{topic}:{msg_key.hex()}"
 
 def process(topic: str, key: bytes, payload: dict) -> None:
     # Application logic; must be idempotent per rules/messaging/idempotency.md.

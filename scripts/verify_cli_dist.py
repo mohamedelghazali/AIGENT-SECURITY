@@ -1,4 +1,4 @@
-"""Verify TSAR CLI wheel and source distribution contents before release."""
+"""Verify AIGENT-SECURITY CLI wheel and source distribution contents before release."""
 from __future__ import annotations
 
 import hashlib
@@ -54,7 +54,7 @@ def main() -> None:
         if not any(root.endswith(f"-{version}") for root in roots):
             raise SystemExit("Source distribution root/version does not match pyproject.toml.")
 
-    print(f"Verified TSAR CLI {version}: wheel={sha256(wheels[0])} sdist={sha256(sdists[0])}")
+    print(f"Verified AIGENT-SECURITY CLI {version}: wheel={sha256(wheels[0])} sdist={sha256(sdists[0])}")
 
 
 if __name__ == "__main__":

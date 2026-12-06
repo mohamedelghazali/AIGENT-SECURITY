@@ -1,19 +1,19 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: tsar-app
-  namespace: tsar-example
+  name: aigent-security-app
+  namespace: aigent-security-example
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: tsar-app
+      app: aigent-security-app
   template:
     metadata:
       labels:
-        app: tsar-app
+        app: aigent-security-app
     spec:
-      serviceAccountName: tsar-app
+      serviceAccountName: aigent-security-app
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -25,7 +25,7 @@ spec:
       containers:
         - name: app
           # TEMPLATE: replace with a published image and verified immutable SHA-256 digest before applying.
-          image: registry.example.com/tsar-app@sha256:REPLACE_WITH_VERIFIED_64_HEX_DIGEST
+          image: registry.example.com/aigent-security-app@sha256:REPLACE_WITH_VERIFIED_64_HEX_DIGEST
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -46,7 +46,7 @@ spec:
               memory: 512Mi
           envFrom:
             - secretRef:
-                name: tsar-app-secrets
+                name: aigent-security-app-secrets
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -68,4 +68,4 @@ spec:
           emptyDir: {}
         - name: tls
           secret:
-            secretName: tsar-app-tls
+            secretName: aigent-security-app-tls

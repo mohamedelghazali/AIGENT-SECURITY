@@ -1,4 +1,4 @@
-"""External, signed WORM anchor client for TSAR lifecycle audit snapshots.
+"""External, signed WORM anchor client for AIGENT-SECURITY lifecycle audit snapshots.
 
 The remote service is an independently administered trust boundary. This client
 fails closed unless the service returns an Ed25519-signed COMPLIANCE-retention receipt.
@@ -156,7 +156,7 @@ def _request_json(url: str, *, token: str, method: str, payload: dict | None, ti
     headers = {
         "Accept": "application/json",
         "Authorization": f"Bearer {token}",
-        "User-Agent": "TSAR-CLI/1.0",
+        "User-Agent": "AIGENT-SECURITY-CLI/1.0",
     }
     body = None
     if payload is not None:
@@ -267,7 +267,7 @@ def _save_receipt(path: Path, receipt: dict) -> None:
 def anchor_audit(audit_file: Path, *, repo_root: Path, trusted_reviewers_file: Path,
                  endpoint: str, service_trust_file: Path, receipt_file: Path | None = None,
                  token_env: str = "TSAR_AUDIT_ANCHOR_TOKEN", timeout: int = 20,
-                 repository: str = "mohamedelghazali/TSAR") -> dict:
+                 repository: str = "mohamedelghazali/AIGENT-SECURITY") -> dict:
     """Append a verified lifecycle snapshot to the independently administered WORM service."""
     root = Path(repo_root).resolve(strict=True)
     endpoint = _validate_endpoint(endpoint)
@@ -343,7 +343,7 @@ def anchor_audit(audit_file: Path, *, repo_root: Path, trusted_reviewers_file: P
 def verify_external_anchor(audit_file: Path, *, repo_root: Path, trusted_reviewers_file: Path,
                             endpoint: str, service_trust_file: Path,
                             token_env: str = "TSAR_AUDIT_ANCHOR_TOKEN", timeout: int = 20,
-                            repository: str = "mohamedelghazali/TSAR") -> dict:
+                            repository: str = "mohamedelghazali/AIGENT-SECURITY") -> dict:
     """Verify that the remote WORM service still exposes the latest signed snapshot."""
     root = Path(repo_root).resolve(strict=True)
     endpoint = _validate_endpoint(endpoint)

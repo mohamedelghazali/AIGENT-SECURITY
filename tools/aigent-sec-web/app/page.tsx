@@ -34,8 +34,8 @@ export default function Home() {
   if (!manifest) {
     return (
       <main style={{ padding: 24, fontFamily: 'system-ui, sans-serif' }}>
-        <h1>TSAR Dashboard</h1>
-        <p>manifest.yaml not found. Run from the TSAR repository root.</p>
+        <h1>AIGENT-SECURITY Dashboard</h1>
+        <p>manifest.yaml not found. Run from the AIGENT-SECURITY repository root.</p>
       </main>
     );
   }
@@ -44,7 +44,7 @@ export default function Home() {
 
   return (
     <main style={{ padding: 24, fontFamily: 'system-ui, sans-serif' }}>
-      <h1>TSAR Dashboard</h1>
+      <h1>AIGENT-SECURITY Dashboard</h1>
       <section style={{ marginTop: 24 }}>
         <h2>Manifest</h2>
         <p><strong>Version:</strong> {manifest.version}</p>
@@ -81,7 +81,7 @@ export default function Home() {
         )}
       </section>
       <section style={{ marginTop: 24, color: '#666', fontSize: 12 }}>
-        <p>Run scanners via <code>tsar scan . --format sarif</code> and upload results to your SIEM.</p>
+        <p>Run scanners via <code>aigent-sec scan . --format sarif</code> and upload results to your SIEM.</p>
       </section>
     </main>
   );

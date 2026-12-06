@@ -1,7 +1,7 @@
 [project]
 name = "tsar-cli"
 version = "1.2.0"
-description = "AIGENT-SEC security engineering CLI"
+description = "AIGENT-SECURITY security engineering CLI"
 requires-python = ">=3.10"
 dependencies = ["pyyaml>=6.0.0", "cryptography>=42.0.0"]
 

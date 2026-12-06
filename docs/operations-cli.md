@@ -2,25 +2,25 @@
 
 ## Daily
 ```bash
-tsar scan .                 # local scan before commit
-tsar drift                  # check upstream version
+aigent-sec scan .                 # local scan before commit
+aigent-sec drift                  # check upstream version
 ```
 
 ## Per Release
 ```bash
-tsar scan . --format sarif --output results.sarif
-tsar report . --format html --output release-report.html
-tsar compliance soc2
+aigent-sec scan . --format sarif --output results.sarif
+aigent-sec report . --format html --output release-report.html
+aigent-sec compliance soc2
 ```
 
 ## Weekly
 ```bash
-tsar drift
-tsar lint
+aigent-sec drift
+aigent-sec lint
 ```
 
 ## Initial Setup
 ```bash
-tsar init . --agent cursor
-tsar init . --agent claude
+aigent-sec init . --agent cursor
+aigent-sec init . --agent claude
 ```

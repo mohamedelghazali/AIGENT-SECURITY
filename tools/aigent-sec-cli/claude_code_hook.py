@@ -1,4 +1,4 @@
-"""Claude Code hook adapter for fail-closed AIGENT-SEC (TSAR) policy and tool checks.
+"""Claude Code hook adapter for fail-closed AIGENT-SECURITY policy and tool checks.
 
 This adapter uses Claude Code's documented UserPromptSubmit and PreToolUse
 blocking hooks. It enforces canonical upstream repository verification,
@@ -170,6 +170,13 @@ def _load_managed_config() -> Mapping[str, Any] | None:
     return parsed
 
 
+def _env_with_legacy(primary: str, legacy: str, default: str) -> str:
+    """Resolve primary AIGENT_SECURITY_* env var with legacy TSAR_* fallback."""
+    if primary in os.environ:
+        return os.environ[primary]
+    return os.environ.get(legacy, default)
+
+
 def _domains_from_env(managed: Mapping[str, Any] | None = None) -> tuple[str, ...]:
     cfg = managed if managed is not None else _load_managed_config()
     if cfg is not None and "domains" in cfg:
@@ -178,12 +185,12 @@ def _domains_from_env(managed: Mapping[str, Any] | None = None) -> tuple[str, ..
             raise ClaudeHookError("Managed hook configuration 'domains' must be a list of strings")
         candidates = [item.strip() for item in raw_list if item.strip()]
     else:
-        raw = os.environ.get("TSAR_CLAUDE_DOMAINS", ",".join(DEFAULT_DOMAINS))
+        raw = _env_with_legacy("AIGENT_SECURITY_CLAUDE_DOMAINS", "TSAR_CLAUDE_DOMAINS", ",".join(DEFAULT_DOMAINS))
         candidates = [part.strip() for part in raw.split(",") if part.strip()]
 
     domains = tuple(dict.fromkeys(candidates))
     if not domains:
-        raise ClaudeHookError("TSAR_CLAUDE_DOMAINS must select at least one domain")
+        raise ClaudeHookError("AIGENT_SECURITY_CLAUDE_DOMAINS / TSAR_CLAUDE_DOMAINS must select at least one domain")
     for domain in domains:
         if not _DOMAIN_NAME_RE.fullmatch(domain):
             raise ClaudeHookError(f"Invalid policy domain identifier: {domain!r}")
@@ -195,7 +202,7 @@ def _principal_from_host(managed: Mapping[str, Any] | None = None) -> str:
     if cfg is not None and isinstance(cfg.get("principal"), str) and cfg["principal"].strip():
         configured = cfg["principal"].strip()
     else:
-        configured = os.environ.get("TSAR_CLAUDE_PRINCIPAL", "").strip()
+        configured = _env_with_legacy("AIGENT_SECURITY_CLAUDE_PRINCIPAL", "TSAR_CLAUDE_PRINCIPAL", "").strip()
     if configured:
         if not _PRINCIPAL_RE.fullmatch(configured):
             raise ClaudeHookError("Invalid principal identifier format")
@@ -213,7 +220,7 @@ def _scopes_from_env(managed: Mapping[str, Any] | None = None) -> frozenset[str]
             raise ClaudeHookError("Managed hook configuration 'scopes' must be a list of strings")
         scopes = frozenset(item.strip() for item in raw_list if item.strip())
     else:
-        raw = os.environ.get("TSAR_CLAUDE_SCOPES", "repo:read")
+        raw = _env_with_legacy("AIGENT_SECURITY_CLAUDE_SCOPES", "TSAR_CLAUDE_SCOPES", "repo:read")
         scopes = frozenset(part.strip() for part in raw.split(",") if part.strip())
 
     if not scopes:
@@ -291,11 +298,11 @@ def _assert_no_audit_reparse_points(path: Path) -> None:
         for part in absolute.parts[1:]:
             current = current / part
             if _is_reparse_or_symlink(current):
-                raise ClaudeHookError("TSAR audit/state path must not contain symlinks or junctions")
+                raise ClaudeHookError("AIGENT-SECURITY audit/state path must not contain symlinks or junctions")
     except ClaudeHookError:
         raise
     except OSError as exc:
-        raise ClaudeHookError(f"Unable to validate TSAR audit/state path: {exc}") from exc
+        raise ClaudeHookError(f"Unable to validate AIGENT-SECURITY audit/state path: {exc}") from exc
 
 
 def _secure_prepare_dir(directory: Path) -> None:
@@ -305,17 +312,17 @@ def _secure_prepare_dir(directory: Path) -> None:
     try:
         st = os.lstat(str(directory))
     except OSError as exc:
-        raise ClaudeHookError(f"Unable to stat TSAR state directory: {exc}") from exc
+        raise ClaudeHookError(f"Unable to stat AIGENT-SECURITY state directory: {exc}") from exc
     if _is_reparse_or_symlink(directory) or not stat.S_ISDIR(st.st_mode):
-        raise ClaudeHookError("TSAR state directory must be a regular directory")
+        raise ClaudeHookError("AIGENT-SECURITY state directory must be a regular directory")
     if hasattr(os, "getuid"):
         if st.st_uid != os.getuid():
-            raise ClaudeHookError("TSAR state directory is not owned by the active user")
+            raise ClaudeHookError("AIGENT-SECURITY state directory is not owned by the active user")
         if st.st_mode & 0o077:
             try:
                 os.chmod(str(directory), 0o700)
             except OSError as exc:
-                raise ClaudeHookError(f"Unable to secure TSAR state directory permissions: {exc}") from exc
+                raise ClaudeHookError(f"Unable to secure AIGENT-SECURITY state directory permissions: {exc}") from exc
 
 
 def _read_regular_file_bytes(path: Path, *, max_bytes: int = 4_000_000) -> bytes:
@@ -325,16 +332,16 @@ def _read_regular_file_bytes(path: Path, *, max_bytes: int = 4_000_000) -> bytes
         fd = os.open(str(path), flags)
     except OSError as exc:
         if exc.errno == getattr(errno, "ELOOP", None):
-            raise ClaudeHookError("Refusing to read symlinked TSAR state or policy file") from exc
-        raise ClaudeHookError(f"Unable to open TSAR file: {exc}") from exc
+            raise ClaudeHookError("Refusing to read symlinked AIGENT-SECURITY state or policy file") from exc
+        raise ClaudeHookError(f"Unable to open AIGENT-SECURITY file: {exc}") from exc
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
-            raise ClaudeHookError("TSAR state or policy file must be a regular file")
+            raise ClaudeHookError("AIGENT-SECURITY state or policy file must be a regular file")
         if hasattr(os, "getuid") and st.st_uid != os.getuid():
-            raise ClaudeHookError("TSAR state or policy file is not owned by the active user")
+            raise ClaudeHookError("AIGENT-SECURITY state or policy file is not owned by the active user")
         if st.st_size > max_bytes:
-            raise ClaudeHookError("TSAR state or policy file exceeds maximum allowed size")
+            raise ClaudeHookError("AIGENT-SECURITY state or policy file exceeds maximum allowed size")
         chunks: list[bytes] = []
         remaining = max_bytes + 1
         while remaining > 0:
@@ -345,7 +352,7 @@ def _read_regular_file_bytes(path: Path, *, max_bytes: int = 4_000_000) -> bytes
             remaining -= len(chunk)
         data = b"".join(chunks)
         if len(data) > max_bytes:
-            raise ClaudeHookError("TSAR state or policy file exceeds maximum allowed size")
+            raise ClaudeHookError("AIGENT-SECURITY state or policy file exceeds maximum allowed size")
         return data
     finally:
         try:
@@ -364,10 +371,10 @@ def _load_or_create_state_hmac_key(audit_identity_dir: Path) -> bytes:
     except FileExistsError:
         raw = _read_regular_file_bytes(key_path, max_bytes=128)
         if len(raw) != 32:
-            raise ClaudeHookError("TSAR session HMAC key is truncated or invalid")
+            raise ClaudeHookError("AIGENT-SECURITY session HMAC key is truncated or invalid")
         return raw
     except OSError as exc:
-        raise ClaudeHookError(f"Unable to initialize TSAR session HMAC key: {exc}") from exc
+        raise ClaudeHookError(f"Unable to initialize AIGENT-SECURITY session HMAC key: {exc}") from exc
 
     key = secrets.token_bytes(32)
     try:
@@ -523,18 +530,18 @@ def _load_session_state(
     domains: tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     if not path.exists() and not _is_reparse_or_symlink(path):
-        raise ClaudeHookError("No trusted TSAR policy session exists; submit the prompt again")
+        raise ClaudeHookError("No trusted AIGENT-SECURITY policy session exists; submit the prompt again")
     raw_bytes = _read_regular_file_bytes(path)
     try:
         state = json.loads(raw_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ClaudeHookError("TSAR policy session state is missing or invalid") from exc
+        raise ClaudeHookError("AIGENT-SECURITY policy session state is missing or invalid") from exc
     if not isinstance(state, dict) or not isinstance(state.get("state_hmac"), str):
-        raise ClaudeHookError("TSAR policy session state is unauthenticated; submit the prompt again")
+        raise ClaudeHookError("AIGENT-SECURITY policy session state is unauthenticated; submit the prompt again")
     key = _load_or_create_state_hmac_key(path.parent)
     expected_mac = _compute_state_hmac(key, state)
     if not hmac.compare_digest(state["state_hmac"], expected_mac):
-        raise ClaudeHookError("TSAR policy session state failed HMAC integrity check")
+        raise ClaudeHookError("AIGENT-SECURITY policy session state failed HMAC integrity check")
     if (
         state.get("schema") != "tsar/claude-code-session/v1"
         or state.get("session_id") != session_id
@@ -548,14 +555,14 @@ def _load_session_state(
         or time.time() - state["created_at"] > POLICY_STATE_TTL_SECONDS
         or time.time() < state["created_at"]
     ):
-        raise ClaudeHookError("TSAR policy session is stale or has invalid provenance; submit the prompt again")
+        raise ClaudeHookError("AIGENT-SECURITY policy session is stale or has invalid provenance; submit the prompt again")
     for path_text, digest in state["required_policy_files"].items():
         target = Path(path_text)
         if not isinstance(digest, str):
-            raise ClaudeHookError("A cached TSAR policy digest entry is malformed")
+            raise ClaudeHookError("A cached AIGENT-SECURITY policy digest entry is malformed")
         cached_bytes = _read_regular_file_bytes(target)
         if hashlib.sha256(cached_bytes).hexdigest() != digest:
-            raise ClaudeHookError("A cached TSAR policy file is missing or modified")
+            raise ClaudeHookError("A cached AIGENT-SECURITY policy file is missing or modified")
     return state
 
 
@@ -597,14 +604,14 @@ def _validate_project_subpath(
     if audit_identity_dir is not None:
         audit_id_resolved = audit_identity_dir.resolve(strict=False)
         if resolved == audit_id_resolved or audit_id_resolved in resolved.parents:
-            raise ClaudeHookError("Tool access to the TSAR audit and session-state directory is prohibited")
+            raise ClaudeHookError("Tool access to the AIGENT-SECURITY audit and session-state directory is prohibited")
         audit_root_resolved = audit_identity_dir.parent.resolve(strict=False)
         if (
             audit_root_resolved != repo_root
             and audit_root_resolved not in repo_root.parents
             and (resolved == audit_root_resolved or audit_root_resolved in resolved.parents)
         ):
-            raise ClaudeHookError("Tool access to the TSAR audit and session-state directory is prohibited")
+            raise ClaudeHookError("Tool access to the AIGENT-SECURITY audit and session-state directory is prohibited")
     try:
         lexical_relative = candidate.absolute().relative_to(repo_root)
     except ValueError as exc:
@@ -613,7 +620,7 @@ def _validate_project_subpath(
     for part in lexical_relative.parts:
         current = current / part
         if _is_reparse_or_symlink(current):
-            raise ClaudeHookError("Symlink or junction paths are not accepted by the TSAR Claude hook")
+            raise ClaudeHookError("Symlink or junction paths are not accepted by the AIGENT-SECURITY Claude hook")
     try:
         relative = resolved.relative_to(repo_root)
     except ValueError as exc:
@@ -651,7 +658,7 @@ def _safe_resource(
         try:
             policy_relative = resolved.relative_to(policy_root)
         except ValueError as exc:
-            raise ClaudeHookError("Policy file is outside the verified TSAR cache") from exc
+            raise ClaudeHookError("Policy file is outside the verified AIGENT-SECURITY cache") from exc
         return "tsar-policy:" + policy_relative.as_posix()
     if tool_name == "Glob":
         pattern = tool_input.get("pattern")
@@ -679,7 +686,7 @@ def _audit_file(
     if cfg is not None and isinstance(cfg.get("audit_dir"), str) and cfg["audit_dir"].strip():
         base = Path(cfg["audit_dir"].strip()).expanduser()
     else:
-        base = Path(os.environ.get("TSAR_CLAUDE_AUDIT_DIR", str(Path.home() / ".tsar" / "audit"))).expanduser()
+        base = Path(_env_with_legacy("AIGENT_SECURITY_CLAUDE_AUDIT_DIR", "TSAR_CLAUDE_AUDIT_DIR", str(Path.home() / ".tsar" / "audit"))).expanduser()
     return base / identity / f"claude-{session}.jsonl"
 
 
@@ -691,9 +698,9 @@ def _append_audit(path: Path, event: Mapping[str, Any]) -> None:
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
-            raise ClaudeHookError("TSAR audit target must be a regular file")
+            raise ClaudeHookError("AIGENT-SECURITY audit target must be a regular file")
         if hasattr(os, "getuid") and st.st_uid != os.getuid():
-            raise ClaudeHookError("TSAR audit file is not owned by the active user")
+            raise ClaudeHookError("AIGENT-SECURITY audit file is not owned by the active user")
         _assert_no_audit_reparse_points(path)
         data = (json.dumps(dict(event), sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
         with os.fdopen(fd, "ab") as stream:
@@ -713,9 +720,9 @@ def _append_audit(path: Path, event: Mapping[str, Any]) -> None:
 def _split_safe_command_tokens(command: str) -> list[str]:
     """Cross-platform escape-free tokenizer preserving Windows backslashes safely."""
     if any(ch in _FORBIDDEN_SHELL_CHARS for ch in command):
-        raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash'")
+        raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash'")
     if '\\"' in command or "\\'" in command:
-        raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: quote escapes denied")
+        raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: quote escapes denied")
 
     tokens: list[str] = []
     current: list[str] = []
@@ -738,23 +745,23 @@ def _split_safe_command_tokens(command: str) -> list[str]:
             elif ch in {"'", '"'}:
                 if current or just_closed_quote:
                     # Reject mid-token quote concatenation such as py"thon3"
-                    raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: mid-token quotes")
+                    raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: mid-token quotes")
                 quote_char = ch
             else:
                 if just_closed_quote:
-                    raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: trailing chars after quote")
+                    raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: trailing chars after quote")
                 current.append(ch)
 
     if quote_char is not None:
-        raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: unclosed quote")
+        raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: unclosed quote")
     if current or just_closed_quote:
         tokens.append("".join(current))
 
     for tok in tokens:
         if tok.startswith(("\\\\", "//")):
-            raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: UNC/device paths denied")
+            raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: UNC/device paths denied")
         if ":" in tok and not _WIN_DRIVE_RE.match(tok):
-            raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: invalid colon/ADS in token")
+            raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: invalid colon/ADS in token")
         if "\\ " in tok:
             # Avoid POSIX backslash-space vs Windows path ambiguity in unquoted tokens;
             # spaces inside quoted Windows paths are allowed only if no unescaped ambiguity exists.
@@ -770,7 +777,7 @@ def _normalize_cli_path(token: str) -> Path:
     normalized = token.replace("\\", "/")
     parts = [p for p in normalized.split("/") if p and p != "."]
     if ".." in parts:
-        raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: traversal in path")
+        raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: traversal in path")
     if os.name != "nt" and _WIN_DRIVE_RE.match(token):
         return Path("/" + "/".join(parts))
     return Path(normalized)
@@ -801,7 +808,7 @@ def _assert_no_cwd_binary_shadowing(token0: str, repo_root: Path, install_root: 
         for child in repo_root.iterdir():
             if child.name.lower() in names_to_check:
                 raise ClaudeHookError(
-                    "Tool is not registered in the TSAR Claude strict profile: workspace shadows executable name"
+                    "Tool is not registered in the AIGENT-SECURITY Claude strict profile: workspace shadows executable name"
                 )
     except ClaudeHookError:
         raise
@@ -817,16 +824,16 @@ def _parse_scan_cli_tail(rest: list[str]) -> str:
         tok = rest[idx]
         if tok == "--format":
             if idx + 1 >= len(rest) or rest[idx + 1] not in {"sarif", "text"}:
-                raise ClaudeHookError("Command is not registered in the TSAR Claude strict profile: invalid --format")
+                raise ClaudeHookError("Command is not registered in the AIGENT-SECURITY Claude strict profile: invalid --format")
             idx += 2
         elif tok.startswith("-"):
-            raise ClaudeHookError("Command is not registered in the TSAR Claude strict profile: unsupported CLI flag")
+            raise ClaudeHookError("Command is not registered in the AIGENT-SECURITY Claude strict profile: unsupported CLI flag")
         elif not target_seen:
             target_arg = tok
             target_seen = True
             idx += 1
         else:
-            raise ClaudeHookError("Command is not registered in the TSAR Claude strict profile: unexpected argument")
+            raise ClaudeHookError("Command is not registered in the AIGENT-SECURITY Claude strict profile: unexpected argument")
     return target_arg
 
 
@@ -853,14 +860,14 @@ def _authorize_verified_scanner_bash(
     """Allow strictly trusted-installation read-only AIGENT-SEC scanner invocations; reject all other Bash."""
     allowed_keys = {"command", "description", "timeout"}
     if any(key not in allowed_keys for key in tool_input):
-        raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash' (extra parameters)")
+        raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash' (extra parameters)")
     command = tool_input.get("command")
     if not isinstance(command, str) or not command.strip() or len(command) > 512:
-        raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash'")
+        raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash'")
 
     tokens = _split_safe_command_tokens(command)
     if len(tokens) < 2:
-        raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash'")
+        raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash'")
 
     install_root = Path(__file__).resolve().parents[2]
     trusted_roots = _trusted_bin_roots(install_root)
@@ -872,20 +879,20 @@ def _authorize_verified_scanner_bash(
         explicit_cli = ("/" in token0 or "\\" in token0)
         resolved_str = token0 if explicit_cli else shutil.which(token0)
         if not resolved_str:
-            raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: CLI binary not installed")
+            raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: CLI binary not installed")
         cli_candidate = _normalize_cli_path(resolved_str)
         if not cli_candidate.is_file():
-            raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: CLI binary missing")
+            raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: CLI binary missing")
         resolved_cli = cli_candidate.resolve(strict=True)
         # Enforce strict containment inside trusted Python/installation bin roots (blocks rogue PATH binaries!).
         if not any(resolved_cli == root or root in resolved_cli.parents for root in trusted_roots):
             raise ClaudeHookError(
-                "Tool is not registered in the TSAR Claude strict profile: untrusted PATH binary rejected"
+                "Tool is not registered in the AIGENT-SECURITY Claude strict profile: untrusted PATH binary rejected"
             )
         if repo_root != install_root and (resolved_cli == repo_root or repo_root in resolved_cli.parents):
-            raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: untrusted repo binary")
+            raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: untrusted repo binary")
         if tokens[1] != "scan":
-            raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash'")
+            raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash'")
         target_arg = _parse_scan_cli_tail(tokens[2:])
     elif _is_python_token(token0):
         explicit_py = ("/" in token0 or "\\" in token0)
@@ -894,44 +901,44 @@ def _authorize_verified_scanner_bash(
         else:
             which_py = shutil.which(token0)
             if not which_py:
-                raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: Python not found")
+                raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: Python not found")
             py_candidate = Path(which_py)
         if py_candidate.exists():
             resolved_py = py_candidate.resolve(strict=True)
             # Never execute a Trojan .venv/bin/python committed inside an untrusted repository!
             if repo_root != install_root and (resolved_py == repo_root or repo_root in resolved_py.parents):
                 raise ClaudeHookError(
-                    "Tool is not registered in the TSAR Claude strict profile: workspace Python interpreter rejected"
+                    "Tool is not registered in the AIGENT-SECURITY Claude strict profile: workspace Python interpreter rejected"
                 )
 
         script_path = _normalize_cli_path(tokens[1])
         shell_executed_script = script_path if script_path.is_absolute() else (repo_root / script_path)
         if _is_reparse_or_symlink(shell_executed_script) or not shell_executed_script.is_file():
-            raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash'")
+            raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash'")
         _assert_no_audit_reparse_points(shell_executed_script)
         resolved_script = shell_executed_script.resolve(strict=True)
         try:
             rel_to_install = resolved_script.relative_to(install_root).as_posix()
         except ValueError as exc:
             raise ClaudeHookError(
-                "Tool is not registered in the TSAR Claude strict profile: untrusted workspace scripts cannot execute"
+                "Tool is not registered in the AIGENT-SECURITY Claude strict profile: untrusted workspace scripts cannot execute"
             ) from exc
 
         if rel_to_install in _ALLOWED_SCANNER_RELPATHS:
             if len(tokens) > 3:
-                raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: excess scanner args")
+                raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: excess scanner args")
             if len(tokens) == 3:
                 if tokens[2].startswith("-"):
-                    raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: scanner flags denied")
+                    raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: scanner flags denied")
                 target_arg = tokens[2]
         elif rel_to_install == _ALLOWED_CLI_RELPATH:
             if len(tokens) < 3 or tokens[2] != "scan":
-                raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash'")
+                raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash'")
             target_arg = _parse_scan_cli_tail(tokens[3:])
         else:
-            raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash'")
+            raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash'")
     else:
-        raise ClaudeHookError("Tool is not registered in the TSAR Claude strict profile: 'Bash'")
+        raise ClaudeHookError("Tool is not registered in the AIGENT-SECURITY Claude strict profile: 'Bash'")
 
     raw_target = _normalize_cli_path(target_arg)
     candidate_target = raw_target if raw_target.is_absolute() else (repo_root / raw_target)
@@ -970,7 +977,7 @@ def _request_for_tool(
     if tool_name == "Bash":
         return _authorize_verified_scanner_bash(repo_root, tool_input, principal, effective_audit_dir)
     if not isinstance(tool_name, str) or tool_name not in TOOL_SCOPES:
-        raise ClaudeHookError(f"Tool is not registered in the TSAR Claude strict profile: {tool_name!r}")
+        raise ClaudeHookError(f"Tool is not registered in the AIGENT-SECURITY Claude strict profile: {tool_name!r}")
     operation, scope, action_class, _path_field = TOOL_SCOPES[tool_name]
     resource = _safe_resource(repo_root, tool_name, tool_input, state, effective_audit_dir)
     requires_approval = False
@@ -1025,7 +1032,7 @@ def handle_event(
     managed = _load_managed_config()
     domains = tuple(domain for domain in _domains_from_env(managed) if domain != "core")
     if not domains:
-        raise ClaudeHookError("At least one non-core TSAR policy domain must be selected")
+        raise ClaudeHookError("At least one non-core AIGENT-SECURITY policy domain must be selected")
     principal = _principal_from_host(managed)
     audit_path = _audit_file(repo_root, session_id, managed)
     state_path = audit_path.with_suffix(".state.json")
@@ -1054,11 +1061,11 @@ def handle_event(
         )
         _write_state(state_path, state)
         instructions = [
-            "AIGENT-SEC (TSAR) STRICT MODE IS ACTIVE.",
+            "AIGENT-SECURITY STRICT MODE IS ACTIVE.",
             f"Verified upstream commit: {report['commit_sha']}",
             f"Manifest version: {report['manifest_version']}",
             "Before any other tool call, read every policy file listed below using the Read tool.",
-            "TSAR blocks all non-policy tool calls until every listed file has been read successfully.",
+            "AIGENT-SECURITY blocks all non-policy tool calls until every listed file has been read successfully.",
             "After reading them, follow their constraints throughout this task. A tool permission prompt remains controlled by Claude Code.",
             f"Authorized pre-output verification commands: `{scanner_cmd}` and `{review_cmd}`.",
             "Policy files:",
@@ -1087,14 +1094,14 @@ def handle_event(
         required = set(state["required_policy_files"])
         read = set(state["read_policy_files"])
         if len(read) != len(state["read_policy_files"]) or not read.issubset(required):
-            raise ClaudeHookError("TSAR policy-read state is malformed")
+            raise ClaudeHookError("AIGENT-SECURITY policy-read state is malformed")
         if read != required:
             if tool_name != "Read" or not isinstance(tool_input, dict):
                 return {
                     "hookSpecificOutput": {
                         "hookEventName": "PreToolUse",
                         "permissionDecision": "deny",
-                        "permissionDecisionReason": "Read every pinned TSAR policy file before using any other tool.",
+                        "permissionDecisionReason": "Read every pinned AIGENT-SECURITY policy file before using any other tool.",
                     }
                 }
             file_path = tool_input.get("file_path")
@@ -1107,7 +1114,7 @@ def handle_event(
                     "hookSpecificOutput": {
                         "hookEventName": "PreToolUse",
                         "permissionDecision": "deny",
-                        "permissionDecisionReason": "Only unread pinned TSAR policy files may be read before policy loading is complete.",
+                        "permissionDecisionReason": "Only unread pinned AIGENT-SECURITY policy files may be read before policy loading is complete.",
                     }
                 }
             if "offset" in tool_input or "limit" in tool_input:
@@ -1115,7 +1122,7 @@ def handle_event(
                     "hookSpecificOutput": {
                         "hookEventName": "PreToolUse",
                         "permissionDecision": "deny",
-                        "permissionDecisionReason": "Pinned TSAR policy files must be read in full; partial Read requests are not accepted.",
+                        "permissionDecisionReason": "Pinned AIGENT-SECURITY policy files must be read in full; partial Read requests are not accepted.",
                     }
                 }
 
@@ -1208,7 +1215,7 @@ def main() -> int:
             sys.stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
         return 0
     except Exception as exc:
-        message = f"TSAR Claude Code hook BLOCKED: {exc}"
+        message = f"AIGENT-SECURITY Claude Code hook BLOCKED: {exc}"
         sys.stderr.write(message + "\n")
         event = payload.get("hook_event_name") if isinstance(payload, Mapping) else None
         if event == "UserPromptSubmit":

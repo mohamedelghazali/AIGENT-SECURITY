@@ -1,5 +1,5 @@
 #!/bin/bash
-# TSAR reference: encrypted, deduplicated backup with Restic.
+# AIGENT-SECURITY reference: encrypted, deduplicated backup with Restic.
 set -euo pipefail
 
 export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:?must be set}"

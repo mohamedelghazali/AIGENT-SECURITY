@@ -2,7 +2,7 @@ resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
-  tags                 = { Name = "tsar-${var.environment}" }
+  tags                 = { Name = "aigent-security-${var.environment}" }
 }
 
 resource "aws_subnet" "private" {
@@ -11,17 +11,17 @@ resource "aws_subnet" "private" {
   cidr_block              = var.private_subnet_cidrs[count.index]
   availability_zone       = data.aws_availability_zones.available.names[count.index]
   map_public_ip_on_launch = false
-  tags                    = { Name = "tsar-private-${count.index + 1}-${var.environment}" }
+  tags                    = { Name = "aigent-security-private-${count.index + 1}-${var.environment}" }
 }
 
 resource "aws_db_subnet_group" "app" {
-  name       = "tsar-db-${var.environment}"
+  name       = "aigent-security-db-${var.environment}"
   subnet_ids = aws_subnet.private[*].id
-  tags       = { Name = "tsar-db-${var.environment}" }
+  tags       = { Name = "aigent-security-db-${var.environment}" }
 }
 
 resource "aws_s3_bucket" "logs" {
-  bucket = "tsar-logs-${var.environment}-${data.aws_caller_identity.current.account_id}"
+  bucket = "aigent-security-logs-${var.environment}-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket_public_access_block" "logs" {

@@ -29,7 +29,7 @@ def test_fetch_retries_transient_http_errors_and_sends_user_agent(monkeypatch):
 
     def fake_urlopen(request, timeout):
         calls.append((request, timeout))
-        assert request.get_header("User-agent").startswith("TSAR-Standards-Sync/")
+        assert request.get_header("User-agent").startswith("AIGENT-SECURITY-Standards-Sync/")
         assert timeout == 30
         if len(calls) == 1:
             raise urllib.error.HTTPError(

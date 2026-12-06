@@ -23,4 +23,4 @@ The script prints JSON containing:
 - Pattern matching can produce false positives and false negatives.
 - The tool does not determine key sizes, inspect key material, identify libraries or certificates, validate algorithm parameters, trace data flows, or establish runtime use.
 - It does not generate Markdown output or migration recommendations.
-- A detected algorithm name is not a security assessment. Review the matching source and applicable TSAR cryptography rules.
+- A detected algorithm name is not a security assessment. Review the matching source and applicable AIGENT-SECURITY cryptography rules.

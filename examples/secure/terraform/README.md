@@ -1,4 +1,4 @@
-# TSAR Terraform Example
+# AIGENT-SECURITY Terraform Example
 
 Reference AWS deployment with:
 - Encrypted S3 with public access blocked.

@@ -29,7 +29,7 @@ def fake_run(report_status="PASS", returncode=0):
         report = Path(command[command.index("--report") + 1])
         report.write_text(json.dumps({
             "status": report_status,
-            "repository": "mohamedelghazali/TSAR",
+            "repository": "mohamedelghazali/AIGENT-SECURITY",
             "commit_sha": "a" * 40,
             "manifest_version": "1.1.1",
             "manifest_sha256": "b" * 64,

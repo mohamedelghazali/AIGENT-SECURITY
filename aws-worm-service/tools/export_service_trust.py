@@ -1,4 +1,4 @@
-"""Export the AWS KMS Ed25519 public key into TSAR's external trust-file format."""
+"""Export the AWS KMS Ed25519 public key into AIGENT-SECURITY's external trust-file format."""
 import argparse
 import base64
 import hashlib
@@ -35,7 +35,7 @@ def main():
     destination = args.output.expanduser()
     repository_root = Path(__file__).resolve().parents[2]
     if destination.resolve(strict=False).is_relative_to(repository_root):
-        raise SystemExit("trust file must be written outside the TSAR repository")
+        raise SystemExit("trust file must be written outside the AIGENT-SECURITY repository")
     if not destination.parent.is_dir():
         raise SystemExit("output parent directory must already exist and be protected")
     if os.name == "posix" and destination.parent.stat().st_mode & (stat.S_IWGRP | stat.S_IWOTH):
@@ -57,7 +57,7 @@ def main():
         raise
     if os.name == "posix":
         os.chmod(destination, stat.S_IRUSR | stat.S_IWUSR)
-    print("Created TSAR service trust file: " + str(destination))
+    print("Created AIGENT-SECURITY service trust file: " + str(destination))
     print("Public-key SHA-256 fingerprint: " + hashlib.sha256(raw_key).hexdigest())
     print("Verify this fingerprint through an independent administrative channel.")
 

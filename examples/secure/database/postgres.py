@@ -1,4 +1,4 @@
-"""TSAR reference: secure PostgreSQL access with RLS and parameterized queries."""
+"""AIGENT-SECURITY reference: secure PostgreSQL access with RLS and parameterized queries."""
 import os
 import ssl
 import asyncpg
@@ -21,7 +21,7 @@ class Database:
             max_size=10,
             command_timeout=10,
             server_settings={
-                "application_name": "tsar-app",
+                "application_name": "aigent-security-app",
                 "search_path": "app",
                 "statement_timeout": "10000",
                 "idle_in_transaction_session_timeout": "30000",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal HTTPS health application used by the TSAR Kubernetes example."""
+"""Minimal HTTPS health application used by the AIGENT-SECURITY Kubernetes example."""
 import os
 import ssl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

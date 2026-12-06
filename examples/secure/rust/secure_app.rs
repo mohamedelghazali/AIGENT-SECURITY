@@ -1,4 +1,4 @@
-// TSAR reference implementation: Rust secure patterns.
+// AIGENT-SECURITY reference implementation: Rust secure patterns.
 // Dependencies: aes-gcm, argon2, subtle, rand, chacha20poly1305
 
 use aes_gcm::{aead::{Aead, KeyInit, Payload}, Aes256Gcm, Key, Nonce};

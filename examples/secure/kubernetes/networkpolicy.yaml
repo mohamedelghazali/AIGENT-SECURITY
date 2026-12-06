@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny
-  namespace: tsar-example
+  namespace: aigent-security-example
 spec:
   podSelector: {}
   policyTypes:
@@ -12,12 +12,12 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: tsar-app-allow
-  namespace: tsar-example
+  name: aigent-security-app-allow
+  namespace: aigent-security-example
 spec:
   podSelector:
     matchLabels:
-      app: tsar-app
+      app: aigent-security-app
   policyTypes:
     - Ingress
     - Egress

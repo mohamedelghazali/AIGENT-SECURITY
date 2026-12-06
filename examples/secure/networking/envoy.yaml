@@ -18,9 +18,9 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
                       providers:
-                        tsar:
+                        aigent_security:
                           issuer: https://auth.example.com
-                          audiences: ["tsar-api"]
+                          audiences: ["aigent-security-api"]
                           remote_jwks:
                             http_uri:
                               uri: https://auth.example.com/.well-known/jwks.json
@@ -28,12 +28,12 @@ static_resources:
                               timeout: 5s
                             cache_duration: 300s
                           forward: true
-                          payload_in_metadata: tsar_claims
+                          payload_in_metadata: aigent_security_claims
                       rules:
                         - match:
                             prefix: /v1/
                           requires:
-                            provider_name: tsar
+                            provider_name: aigent_security
                   - name: envoy.filters.http.router
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router

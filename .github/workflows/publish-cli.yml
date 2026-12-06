@@ -1,4 +1,4 @@
-name: Publish TSAR CLI
+name: Publish AIGENT-SECURITY CLI
 
 on:
   release:

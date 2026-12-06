@@ -1,5 +1,5 @@
 groups:
-  - name: tsar-security
+  - name: aigent-security
     interval: 30s
     rules:
       - alert: HighAuthFailureRate

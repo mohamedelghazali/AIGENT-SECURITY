@@ -77,7 +77,7 @@ def service(monkeypatch):
         "TOKEN_SECRET_ARN": "arn:aws:secretsmanager:us-east-1:111122223333:secret:test",
         "SERVICE_ID": "tsar-worm-test",
         "RETENTION_DAYS": "365",
-        "ALLOWED_REPOSITORIES": "mohamedelghazali/TSAR",
+        "ALLOWED_REPOSITORIES": "mohamedelghazali/AIGENT-SECURITY",
         "AWS_ACCESS_KEY_ID": "testing",
         "AWS_SECRET_ACCESS_KEY": "testing",
         "AWS_DEFAULT_REGION": "us-east-1",
@@ -118,7 +118,7 @@ def make_request(module, *, evidence=b"reviewed evidence"):
     }
     raw = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     stable = {
-        "repository": "mohamedelghazali/TSAR",
+        "repository": "mohamedelghazali/AIGENT-SECURITY",
         "created_at": record["created_at"],
         "task": record["task"]["task"],
         "upstream_commit_sha": record["provenance"]["upstream_commit_sha"],
@@ -127,7 +127,7 @@ def make_request(module, *, evidence=b"reviewed evidence"):
     record_sha = module.digest(raw)
     return {
         "schema": "tsar/external-audit-anchor-request/v1",
-        "repository": "mohamedelghazali/TSAR",
+        "repository": "mohamedelghazali/AIGENT-SECURITY",
         "run_id": run_id,
         "record_sha256": record_sha,
         "audit_snapshot_b64": base64.b64encode(raw).decode(),

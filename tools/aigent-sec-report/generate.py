@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TSAR report generator: escaped HTML and structured JSON from scanner output."""
+"""AIGENT-SECURITY report generator: escaped HTML and structured JSON from scanner output."""
 import argparse
 import datetime
 import html
@@ -16,7 +16,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TSAR Security Report</title>
+<title>AIGENT-SECURITY Security Report</title>
 <style>
 body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 40px; color: #1a1a1a; }
 h1 { border-bottom: 2px solid #333; padding-bottom: 8px; }
@@ -32,7 +32,7 @@ th { background: #f4f4f4; }
 </style>
 </head>
 <body>
-<h1>TSAR Security Report</h1>
+<h1>AIGENT-SECURITY Security Report</h1>
 <p class="meta">Generated: {generated} &middot; Manifest version: {manifest_version} &middot; Target: {target}</p>
 <p class="meta">Scanner execution: {scanner_status}</p>
 <div class="summary">
@@ -180,7 +180,7 @@ def generate_html(target: str, data: dict | None = None) -> str:
     return rendered
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate TSAR security report")
+    parser = argparse.ArgumentParser(description="Generate AIGENT-SECURITY security report")
     parser.add_argument("path", nargs="?", default=".")
     parser.add_argument("--format", choices=["html", "json"], default="html")
     parser.add_argument("--output", default="tsar-report.html")

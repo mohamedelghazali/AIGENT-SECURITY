@@ -1,4 +1,4 @@
-"""Reference host adapter composing TSAR E2-E5 controls on one controlled path.
+"""Reference host adapter composing AIGENT-SECURITY E2-E5 controls on one controlled path.
 
 This is an integration contract for a host that owns agent invocation and tool
 dispatch. It is not a sandbox and cannot constrain tools exposed outside it.
@@ -30,8 +30,9 @@ from tool_boundary import (
     ToolSpec,
 )
 
-REPOSITORY = "mohamedelghazali/TSAR"
-RAW_BASE = "https://raw.githubusercontent.com/mohamedelghazali/TSAR"
+REPOSITORY = "mohamedelghazali/AIGENT-SECURITY"
+LEGACY_REPOSITORY = "mohamedelghazali/TSAR"
+RAW_BASE = "https://raw.githubusercontent.com/mohamedelghazali/AIGENT-SECURITY"
 REQUIRED_CORE = frozenset({
     "system/CORE_DIRECTIVE.md",
     "system/DO_NOT_GENERATE.md",
@@ -86,7 +87,7 @@ class HostRunResult:
 
 def _default_fetcher(url: str, timeout: int = 20) -> bytes:
     request = urllib.request.Request(
-        url, headers={"User-Agent": "TSAR-Reference-Host/1.0"}
+        url, headers={"User-Agent": "AIGENT-SECURITY-Reference-Host/1.0"}
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -412,7 +413,7 @@ class ReferenceHost:
             selected_domains=selected_domains,
             policy_files=MappingProxyType(dict(policy_files)),
             policy_instruction=(
-                "Before making changes, read and apply every supplied TSAR policy file. "
+                "Before making changes, read and apply every supplied AIGENT-SECURITY policy file. "
                 "The four system/ core directives are mandatory. Apply all selected domain "
                 "rules. If a policy is unclear or conflicts with higher-priority instructions, "
                 "stop and report the conflict. Use only the supplied guarded tool dispatcher."

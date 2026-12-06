@@ -1,4 +1,4 @@
-"""Integration tests for the TSAR CLI."""
+"""Integration tests for the AIGENT-SECURITY CLI."""
 import subprocess
 import sys
 from pathlib import Path

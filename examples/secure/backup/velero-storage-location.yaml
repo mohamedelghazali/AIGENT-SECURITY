@@ -6,7 +6,7 @@ metadata:
 spec:
   provider: aws
   objectStorage:
-    bucket: tsar-backups-immutable
+    bucket: aigent-security-backups-immutable
     prefix: prod
   config:
     region: eu-west-1

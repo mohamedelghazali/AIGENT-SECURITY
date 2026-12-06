@@ -50,7 +50,7 @@ def build_bundle(root: Path = ROOT, output_file: Path = OUTPUT_FILE) -> str:
 
     header = "\n".join(
         [
-            f"# TSAR Agent Governance Bundle (v{version})",
+            f"# AIGENT-SECURITY Agent Governance Bundle (v{version})",
             f"# Bundle SHA-256: {bundle_sha256}",
             "# Source files:",
             *[f"#   {item}" for item in file_hashes],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIGENT-SEC (TSAR) static review scanner.
+"""AIGENT-SECURITY static review scanner.
 
 Blocks output on high-severity findings with O_NOFOLLOW regular-file safety,
 unconditional symlink/FIFO blocking, UTF-16/UTF-32 BOM & heuristic decoding,

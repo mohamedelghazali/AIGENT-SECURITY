@@ -14,7 +14,7 @@ provider "aws" {
     tags = {
       ManagedBy   = "terraform"
       Environment = var.environment
-      Project     = "tsar-example"
+      Project     = "aigent-security-example"
     }
   }
 }

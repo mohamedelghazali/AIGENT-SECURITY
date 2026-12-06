@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TSAR CLI: scan, inventory, init, lint, version, threat-model, report, drift."""
+"""AIGENT-SECURITY CLI: scan, inventory, init, lint, version, threat-model, report, drift."""
 import argparse
 import json
 import os
@@ -43,7 +43,7 @@ def cmd_scan(args) -> int:
     rc = 0
     rc |= run_py(SKILLS / "secret-scanner" / "scanner.py", args.path)
     rc |= run_py(SKILLS / "secure-review" / "review.py", args.path)
-    print(f"TSAR scan exit code: {rc}")
+    print(f"AIGENT-SECURITY scan exit code: {rc}")
     return rc
 
 def cmd_inventory(args) -> int:
@@ -206,7 +206,7 @@ def cmd_agent_gate(args) -> int:
             cwd=Path(args.cwd).expanduser().resolve() if args.cwd else None,
         )
     except AgentGateError as exc:
-        print(f"TSAR AGENT GATE: BLOCKED — {exc}", file=sys.stderr)
+        print(f"AIGENT-SECURITY AGENT GATE: BLOCKED — {exc}", file=sys.stderr)
         return 2
 
 
@@ -230,7 +230,7 @@ def cmd_drift(args) -> int:
     local = yaml.safe_load((ROOT / "manifest.yaml").read_text())
     url = local["lifecycle"]["check_url"]
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TSAR-CLI/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "AIGENT-SECURITY-CLI/1.0"})
         with urllib.request.urlopen(req, timeout=15) as resp:
             remote = yaml.safe_load(resp.read())
     except Exception as exc:
@@ -282,7 +282,7 @@ def _atomic_replace_directory(staged_dir: Path, destination: Path, backup: Path)
 
 
 def cmd_init(args) -> int:
-    """Install or refresh the vendored TSAR tree without discarding user data."""
+    """Install or refresh the vendored AIGENT-SECURITY tree without discarding user data."""
     import tempfile
     import yaml
 
@@ -314,14 +314,14 @@ def cmd_init(args) -> int:
 
     tsar_dir = target / ".tsar"
     if tsar_dir.is_symlink() or (tsar_dir.exists() and not tsar_dir.is_dir()):
-        print(f"Refusing to replace non-directory TSAR path: {tsar_dir}", file=sys.stderr)
+        print(f"Refusing to replace non-directory AIGENT-SECURITY path: {tsar_dir}", file=sys.stderr)
         return 2
 
     manifest_path = ROOT / "manifest.yaml"
     try:
         manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
     except Exception as exc:
-        print(f"Cannot read TSAR manifest: {exc}", file=sys.stderr)
+        print(f"Cannot read AIGENT-SECURITY manifest: {exc}", file=sys.stderr)
         return 2
 
     version = str(manifest.get("version", "unknown"))
@@ -384,12 +384,12 @@ def cmd_init(args) -> int:
     except Exception as exc:
         if stage_dir is not None and stage_dir.exists():
             shutil.rmtree(stage_dir, ignore_errors=True)
-        print(f"TSAR installation failed: {exc}",
+        print(f"AIGENT-SECURITY installation failed: {exc}",
               file=sys.stderr)
         return 1
 
     if backup_dir.exists():
-        print(f"Previous TSAR installation retained at {backup_dir.name}")
+        print(f"Previous AIGENT-SECURITY installation retained at {backup_dir.name}")
 
     partial_failure = False
 
@@ -417,7 +417,7 @@ def cmd_init(args) -> int:
                     os.replace(prompt_temp, destination)
         except Exception as exc:
             partial_failure = True
-            print(f"WARNING: TSAR installed, but agent prompt was not created: {exc}",
+            print(f"WARNING: AIGENT-SECURITY installed, but agent prompt was not created: {exc}",
                   file=sys.stderr)
 
     # Install the hook without destroying a pre-existing user hook.
@@ -440,7 +440,7 @@ def cmd_init(args) -> int:
                         os.replace(hook_temp, hook_destination)
             else:
                 existing = hook_destination.read_text(encoding="utf-8", errors="replace")
-                if "TSAR_DIR=" not in existing and "TSAR pre-commit hook" not in existing:
+                if "TSAR_DIR=" not in existing and "AIGENT-SECURITY pre-commit hook" not in existing and "TSAR pre-commit hook" not in existing:
                     backup_name = f"pre-commit.user-backup.{time.time_ns()}"
                     backup_path = hooks_dir / backup_name
                     shutil.copy2(hook_destination, backup_path)
@@ -456,17 +456,17 @@ def cmd_init(args) -> int:
                     wrapper_temp.chmod(0o755)
                     os.replace(wrapper_temp, hook_destination)
                 else:
-                    print("Existing TSAR pre-commit integration preserved.")
+                    print("Existing AIGENT-SECURITY pre-commit integration preserved.")
         except Exception as exc:
             partial_failure = True
-            print(f"WARNING: TSAR installed, but Git hook setup failed: {exc}",
+            print(f"WARNING: AIGENT-SECURITY installed, but Git hook setup failed: {exc}",
                   file=sys.stderr)
 
-    print(f"TSAR v{version} installed at {tsar_dir}")
+    print(f"AIGENT-SECURITY v{version} installed at {tsar_dir}")
     return 1 if partial_failure else 0
 
 def main() -> int:
-    p = argparse.ArgumentParser(prog="tsar", description="TSAR security CLI")
+    p = argparse.ArgumentParser(prog="aigent-sec", description="AIGENT-SECURITY security CLI")
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("scan")
@@ -499,14 +499,14 @@ def main() -> int:
     c.add_argument("framework", choices=["soc2", "iso27001", "pci-dss", "hipaa", "gdpr"])
     c.set_defaults(func=cmd_compliance)
 
-    lp = sub.add_parser("lifecycle-plan", help="Create a deterministic TSAR lifecycle plan")
+    lp = sub.add_parser("lifecycle-plan", help="Create a deterministic AIGENT-SECURITY lifecycle plan")
     lp.add_argument("task", help="Short description of the engineering task")
     lp.add_argument("--domain", action="append", default=[], help="Explicit applicable manifest domain; repeat as needed")
     lp.add_argument("--impact", choices=["auto", "standard", "high"], default="auto")
     lp.set_defaults(func=cmd_lifecycle_plan)
 
 
-    ls = sub.add_parser("lifecycle-start", help="Start an evidence-backed TSAR lifecycle run")
+    ls = sub.add_parser("lifecycle-start", help="Start an evidence-backed AIGENT-SECURITY lifecycle run")
     ls.add_argument("task", help="Engineering task description")
     ls.add_argument("--audit-file", required=True, help="New audit JSON path; existing files are never overwritten")
     ls.add_argument("--domain", action="append", default=[], help="Applicable manifest domain; repeat as needed")
@@ -516,7 +516,7 @@ def main() -> int:
     le = sub.add_parser("lifecycle-evidence", help="Attach hashed evidence to a pending lifecycle gate")
     le.add_argument("--audit-file", required=True, help="Existing lifecycle audit JSON path")
     le.add_argument("--gate", required=True, help="Gate name from the lifecycle audit record")
-    le.add_argument("--evidence", required=True, help="Evidence file path relative to the TSAR project root")
+    le.add_argument("--evidence", required=True, help="Evidence file path relative to the AIGENT-SECURITY project root")
     le.add_argument("--attestation", required=True, help="Detached Ed25519 reviewer attestation JSON")
     le.add_argument("--trusted-reviewers", required=True, help="External trusted reviewer keyring JSON")
     le.set_defaults(func=cmd_lifecycle_evidence)
@@ -544,7 +544,7 @@ def main() -> int:
     lav.set_defaults(func=cmd_lifecycle_anchor_verify)
 
     ag = sub.add_parser("agent-gate", help="Launch an agent command only after fail-closed upstream preflight")
-    ag.add_argument("--domain", action="append", default=[], help="Applicable TSAR domain; repeat as needed")
+    ag.add_argument("--domain", action="append", default=[], help="Applicable AIGENT-SECURITY domain; repeat as needed")
     ag.add_argument("--report", default=".tsar/preflight/agent-launch.json", help="Preflight report path")
     ag.add_argument("--cwd", help="Working directory for preflight and child agent")
     ag.add_argument("agent_command", nargs=argparse.REMAINDER, help="Child command after --")
@@ -554,7 +554,7 @@ def main() -> int:
     u.add_argument("--domain", action="append", default=[],
                    help="Applicable manifest domain; repeat as needed")
     u.add_argument("--report", help="Write a JSON verification report")
-    u.add_argument("--repo-root", help="Optional local TSAR checkout for version checks")
+    u.add_argument("--repo-root", help="Optional local AIGENT-SECURITY checkout for version checks")
     u.set_defaults(func=cmd_verify_upstream)
 
     d = sub.add_parser("drift")

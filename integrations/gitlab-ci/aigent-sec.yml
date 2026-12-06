@@ -6,12 +6,12 @@ aigent-sec:scan:
   image: python:3.12
   before_script:
     - pip install pyyaml
-    - git clone --depth 1 https://github.com/mohamedelghazali/AIGENT-SEC.git .tsar
+    - git clone --depth 1 https://github.com/mohamedelghazali/AIGENT-SECURITY.git .aigent-security
   script:
-    - python .tsar/scripts/lint_rules.py
-    - python .tsar/skills/secret-scanner/scanner.py .
-    - python .tsar/skills/secure-review/review.py .
-    - python .tsar/skills/crypto-inventory/inventory.py . > cbom.json || true
+    - python .aigent-security/scripts/lint_rules.py
+    - python .aigent-security/skills/secret-scanner/scanner.py .
+    - python .aigent-security/skills/secure-review/review.py .
+    - python .aigent-security/skills/crypto-inventory/inventory.py . > cbom.json || true
   artifacts:
     paths:
       - cbom.json

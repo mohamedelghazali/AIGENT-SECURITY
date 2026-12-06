@@ -1,4 +1,4 @@
-"""Tests for deterministic TSAR lifecycle planning."""
+"""Tests for deterministic AIGENT-SECURITY lifecycle planning."""
 import importlib.util
 import sys
 from pathlib import Path

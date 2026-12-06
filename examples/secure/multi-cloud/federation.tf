@@ -64,15 +64,15 @@ data "aws_iam_policy_document" "cross_cloud_assume" {
 }
 
 resource "aws_iam_role" "cross_cloud_reader" {
-  name               = "tsar-cross-cloud-reader"
+  name               = "aigent-security-cross-cloud-reader"
   assume_role_policy = data.aws_iam_policy_document.cross_cloud_assume.json
   max_session_duration = 3600
 }
 
 # GCP workload identity pool for AWS and Azure.
 resource "google_iam_workload_identity_pool" "cross_cloud" {
-  workload_identity_pool_id = "tsar-cross-cloud"
-  display_name              = "TSAR Cross-Cloud"
+  workload_identity_pool_id = "aigent-security-cross-cloud"
+  display_name              = "AIGENT-SECURITY Cross-Cloud"
 }
 
 resource "google_iam_workload_identity_pool_provider" "aws" {
@@ -88,8 +88,8 @@ resource "google_iam_workload_identity_pool_provider" "aws" {
 }
 
 resource "google_service_account" "cross_cloud" {
-  account_id   = "tsar-cross-cloud"
-  display_name = "TSAR cross-cloud service account"
+  account_id   = "aigent-security-cross-cloud"
+  display_name = "AIGENT-SECURITY cross-cloud service account"
 }
 
 resource "google_service_account_iam_binding" "cross_cloud" {
@@ -102,7 +102,7 @@ resource "google_service_account_iam_binding" "cross_cloud" {
 
 # Azure federated credential for AWS and GCP.
 resource "azuread_application" "cross_cloud" {
-  display_name = "tsar-cross-cloud"
+  display_name = "aigent-security-cross-cloud"
 }
 
 resource "azuread_service_principal" "cross_cloud" {
@@ -113,6 +113,6 @@ resource "azuread_application_federated_identity_credential" "aws" {
   application_object_id = azuread_application.cross_cloud.object_id
   display_name          = "aws-federation"
   issuer                = "https://oidc.eks.${var.aws_region}.amazonaws.com/id/${var.eks_oidc_id}"
-  subject               = "system:serviceaccount:tsar-example:tsar-app"
+  subject               = "system:serviceaccount:aigent-security-example:aigent-security-app"
   audiences             = ["api://AzureADTokenExchange"]
 }

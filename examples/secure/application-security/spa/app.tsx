@@ -1,4 +1,4 @@
-// TSAR reference: SPA with secure token handling and nonce CSP.
+// AIGENT-SECURITY reference: SPA with secure token handling and nonce CSP.
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
 type User = { id: string; email: string; roles: string[] };

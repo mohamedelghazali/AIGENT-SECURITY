@@ -1,4 +1,4 @@
-job "tsar-app" {
+job "aigent-security-app" {
   datacenters = ["dc1"]
   type        = "service"
 
@@ -15,7 +15,7 @@ job "tsar-app" {
       driver = "docker"
 
       config {
-        image = "registry.example.com/tsar-app@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        image = "registry.example.com/aigent-security-app@sha256:0000000000000000000000000000000000000000000000000000000000000000"
         ports = ["https"]
 
         # Least-privilege
@@ -28,7 +28,7 @@ job "tsar-app" {
       }
 
       vault {
-        policies = ["tsar-app"]
+        policies = ["aigent-security-app"]
       }
 
       template {
@@ -48,9 +48,9 @@ EOF
       }
 
       service {
-        name = "tsar-app"
+        name = "aigent-security-app"
         port = "https"
-        tags = ["https", "tsar"]
+        tags = ["https", "aigent_security"]
 
         check {
           type     = "http"

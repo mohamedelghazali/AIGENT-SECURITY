@@ -18,7 +18,7 @@ def test_html_report(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     html = out.read_text()
     assert "<html" in html
-    assert "TSAR Security Report" in html
+    assert "AIGENT-SECURITY Security Report" in html
     assert "high" in html.lower() or "HIGH" in html
 
 def test_json_report(tmp_path):

@@ -1,4 +1,4 @@
-# TSAR Roadmap
+# AIGENT-SECURITY Roadmap
 
 ## v1.0 (current)
 - Core rules, crypto rules, OWASP LLM and Web, platform and hardware baselines.
@@ -9,13 +9,13 @@
 
 ## v1.1
 - `rules/quantum/` expanded with ACVP test vectors.
-- `tsar` CLI packaged on PyPI.
+- `aigent-sec` CLI packaged on PyPI.
 - Additional platform: React Native, Flutter.
 - `rules/blockchain/` for smart contract security.
 
 ## v1.2
-- Language server (LSP) exposing TSAR rules in IDEs.
-- SARIF output from `tsar scan` for GitHub Code Scanning.
+- Language server (LSP) exposing AIGENT-SECURITY rules in IDEs.
+- SARIF output from `aigent-sec scan` for GitHub Code Scanning.
 - Additional agent prompts: Aider, Codeium, Tabnine.
 
 ## v2.0

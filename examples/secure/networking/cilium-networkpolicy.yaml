@@ -18,7 +18,7 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
-      app: tsar-app
+      app: aigent-security-app
   ingress:
     - fromEndpoints:
         - matchLabels:

@@ -1,4 +1,4 @@
-"""TSAR reference: secure AWS Lambda handler."""
+"""AIGENT-SECURITY reference: secure AWS Lambda handler."""
 import json
 import os
 import hmac
@@ -36,7 +36,7 @@ def validate_input(event: dict) -> dict:
 
 def handler(event, context):
     try:
-        sig = event.get("headers", {}).get("x-tsar-signature", "")
+        sig = event.get("headers", {}).get("x-aigent-security-signature", "")
         body = event.get("body", "").encode()
         if not verify_signature(body, sig):
             return {"statusCode": 401, "body": json.dumps({"error": "unauthorized"})}

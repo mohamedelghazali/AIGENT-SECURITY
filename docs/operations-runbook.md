@@ -1,8 +1,8 @@
 # Operations Runbook
 
-## Core TSAR release qualification — GitHub-only
+## Core AIGENT-SECURITY release qualification — GitHub-only
 
-The TSAR core release is qualified through GitHub Actions and repository
+The AIGENT-SECURITY core release is qualified through GitHub Actions and repository
 artifacts. No external cloud account, AWS console work, credential setup,
 resource provisioning, or live AWS test is required for the core `1.2.0`
 release. Use the repository's CI and release workflows as the authoritative
@@ -26,8 +26,8 @@ static validation and isolated tests only; it does not provision AWS.
    `token.actions.githubusercontent.com`.
 2. Create a dedicated deployment IAM role trusted for audience
    `sts.amazonaws.com` and subject
-   `repo:mohamedelghazali/TSAR:environment:aws-production`. Restrict its
-   permissions to the TSAR WORM resources, Terraform state bucket, one
+   `repo:mohamedelghazali/AIGENT-SECURITY:environment:aws-production`. Restrict its
+   permissions to the AIGENT-SECURITY WORM resources, Terraform state bucket, one
    Secrets Manager token, and `iam:PassRole` only to the Lambda execution role.
 3. Create the GitHub environment `aws-production` and configure required
    reviewers. The deployment workflow uses this environment.
@@ -55,7 +55,7 @@ Open **Actions → AWS WORM Deploy and Live Qualification → Run workflow**.
 - The workflow exports the public KMS trust file as the
   `tsar-worm-service-trust` Actions artifact. Verify its printed fingerprint
   through an independent administrative channel before distributing it to
-  TSAR clients.
+  AIGENT-SECURITY clients.
 - Record the workflow run URL, AWS account/region, resource identifiers,
   retention configuration, test results, and operational owner. Never record
   bearer tokens or other secrets.
@@ -65,6 +65,6 @@ step succeed. Do not run `terraform destroy` against retained evidence or
 shorten COMPLIANCE retention. Keep Terraform state access separate from the
 Lambda runtime role.
 
-A permanent general-purpose Staging environment is not a TSAR completion
+A permanent general-purpose Staging environment is not a AIGENT-SECURITY completion
 prerequisite. An isolated AWS deployment is sufficient for the live
 qualification; it does not imply a permanent Staging environment.

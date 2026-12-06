@@ -15,7 +15,7 @@ Generate a STRIDE threat model for a given system description.
 - Assets inventory.
 - Trust boundaries.
 - STRIDE threats per component.
-- Mitigations mapped to TSAR rules.
+- Mitigations mapped to AIGENT-SECURITY rules.
 
 ## Required Inputs
 - Architecture diagram or textual description.

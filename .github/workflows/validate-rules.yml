@@ -1,4 +1,4 @@
-name: TSAR Validate Rules
+name: AIGENT-SECURITY Validate Rules
 
 on:
   push:
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   validate:
+    # Job name intentionally retained for active GitHub ruleset TSAR-Main-Protection
     name: "TSAR Validate Rules"
     runs-on: ubuntu-latest
     steps:

@@ -11,17 +11,17 @@ These manifests are a hardened deployment template, not a ready-to-apply release
    - support a read-only root filesystem and write only to the mounted `/tmp` volume;
    - read `DATABASE_URL` and `JWT_SECRET` from the injected environment.
 
-2. **IRSA role:** Replace the marked account ID in `serviceaccount.yaml` with the AWS account ID and role name created for this workload. The role trust policy must bind the cluster OIDC provider to `system:serviceaccount:tsar-example:tsar-app`.
+2. **IRSA role:** Replace the marked account ID in `serviceaccount.yaml` with the AWS account ID and role name created for this workload. The role trust policy must bind the cluster OIDC provider to `system:serviceaccount:aigent-security-example:aigent-security-app`.
 
 3. **External Secrets Operator:** Install and configure the operator and a `ClusterSecretStore` named `aws-secrets-manager` before applying `secret.yaml`. Grant the operator access only to the required Secrets Manager entries.
 
 4. **AWS Secrets Manager entries:** Provision these values outside Git:
-   - `tsar/app/database_url`
-   - `tsar/app/jwt_secret`
-   - `tsar/app/tls_crt`
-   - `tsar/app/tls_key`
+   - `aigent-security/app/database_url`
+   - `aigent-security/app/jwt_secret`
+   - `aigent-security/app/tls_crt`
+   - `aigent-security/app/tls_key`
 
-   The TLS entries must contain a certificate and its matching private key. The ExternalSecret creates the Kubernetes TLS Secret `tsar-app-tls`; no certificate or private key is stored in this repository.
+   The TLS entries must contain a certificate and its matching private key. The ExternalSecret creates the Kubernetes TLS Secret `aigent-security-app-tls`; no certificate or private key is stored in this repository.
 
 5. **Cluster networking:** Provide an ingress controller in namespace `ingress-nginx`, DNS access, and the required database route. Review the NetworkPolicy selectors and destination ranges against the actual cluster before deployment.
 

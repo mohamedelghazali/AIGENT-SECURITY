@@ -1,4 +1,4 @@
-"""Test suite: verify TSAR scanners detect known patterns."""
+"""Test suite: verify AIGENT-SECURITY scanners detect known patterns."""
 import subprocess
 import sys
 from pathlib import Path

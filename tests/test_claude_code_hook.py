@@ -20,7 +20,7 @@ active_files:
     - rules/development/secure-sdlc.md
 """
 POLICIES = {
-    "system/CORE_DIRECTIVE.md": b"# Core directive\nAlways follow TSAR.\n",
+    "system/CORE_DIRECTIVE.md": b"# Core directive\nAlways follow AIGENT-SECURITY.\n",
     "rules/development/secure-sdlc.md": b"# Secure SDLC\nReview changes.\n",
 }
 
@@ -127,7 +127,7 @@ def test_non_policy_tool_is_blocked_until_every_policy_file_was_read(tmp_path, m
               tool_input={"file_path": str(tmp_path / "new.py"), "content": "x"}),
     )
     assert result["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert "Read every pinned TSAR policy file" in result["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "Read every pinned AIGENT-SECURITY policy file" in result["hookSpecificOutput"]["permissionDecisionReason"]
 
 
 def test_partial_policy_read_is_rejected(tmp_path, monkeypatch):
@@ -222,3 +222,19 @@ def test_post_tool_use_records_provider_execution(tmp_path, monkeypatch):
     records = list((tmp_path / "private-audit").rglob("claude-*.jsonl"))
     lines = [json.loads(line) for line in records[0].read_text(encoding="utf-8").splitlines()]
     assert any(item.get("outcome") == "EXECUTED" and item.get("tool_use_id") == "tool-8" for item in lines)
+
+
+def test_primary_aigent_security_env_vars_work_with_legacy_fallback(tmp_path, monkeypatch):
+    monkeypatch.delenv("TSAR_CLAUDE_DOMAINS", raising=False)
+    monkeypatch.delenv("TSAR_CLAUDE_SCOPES", raising=False)
+    monkeypatch.delenv("TSAR_CLAUDE_AUDIT_DIR", raising=False)
+    monkeypatch.setenv("AIGENT_SECURITY_CLAUDE_DOMAINS", "development")
+    monkeypatch.setenv("AIGENT_SECURITY_CLAUDE_SCOPES", "repo:read")
+    monkeypatch.setenv("AIGENT_SECURITY_CLAUDE_AUDIT_DIR", str(tmp_path / "primary-audit"))
+    monkeypatch.setenv("CLAUDE_CODE_DISABLE_FILE_MENTIONS", "1")
+    result = handle_event(
+        event(tmp_path, "UserPromptSubmit", prompt="Check primary env vars"),
+        preflight=lambda root, domains: report(),
+        policy_fetcher=fetcher,
+    )
+    assert "AIGENT-SECURITY STRICT MODE IS ACTIVE." in result["hookSpecificOutput"]["additionalContext"]

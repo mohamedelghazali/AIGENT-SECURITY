@@ -1,9 +1,9 @@
-# TSAR Orchestrator
+# AIGENT-SECURITY Orchestrator
 
-Runs all TSAR checks in a single pipeline and emits unified reports.
+Runs all AIGENT-SECURITY checks in a single pipeline and emits unified reports.
 
 ## Steps
-- `lint`: validate TSAR rules and manifest.
+- `lint`: validate AIGENT-SECURITY rules and manifest.
 - `secrets`: scan for hardcoded secrets.
 - `review`: static security review.
 - `cbom`: cryptographic inventory.
@@ -11,21 +11,21 @@ Runs all TSAR checks in a single pipeline and emits unified reports.
 
 ## Usage
 ```bash
-python tools/aigent-sec-orchestrator/orchestrator.py . --format markdown --output tsar-orchestrator.md
-python tools/aigent-sec-orchestrator/orchestrator.py . --format json --output tsar-orchestrator.json
+python tools/aigent-sec-orchestrator/orchestrator.py . --format markdown --output aigent-security-orchestrator.md
+python tools/aigent-sec-orchestrator/orchestrator.py . --format json --output aigent-security-orchestrator.json
 ```
 
 ## CI Integration
 ```yaml
-- name: TSAR orchestrator
+- name: AIGENT-SECURITY orchestrator
   run: |
     python tools/aigent-sec-orchestrator/orchestrator.py . \
       --format markdown \
-      --output tsar-orchestrator.md
+      --output aigent-security-orchestrator.md
 - uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469
   with:
-    name: tsar-orchestrator
-    path: tsar-orchestrator.md
+    name: aigent-security-orchestrator
+    path: aigent-security-orchestrator.md
 ```
 
 ## Exit Codes

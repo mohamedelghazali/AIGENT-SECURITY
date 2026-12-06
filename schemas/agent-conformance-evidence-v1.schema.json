@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/mohamedelghazali/TSAR/main/schemas/agent-conformance-evidence-v1.schema.json",
-  "title": "TSAR Agent Runtime Conformance Evidence",
+  "$id": "https://raw.githubusercontent.com/mohamedelghazali/AIGENT-SECURITY/main/schemas/agent-conformance-evidence-v1.schema.json",
+  "title": "AIGENT-SECURITY Agent Runtime Conformance Evidence",
   "type": "object",
   "additionalProperties": false,
   "required": [

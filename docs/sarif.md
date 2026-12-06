@@ -1,10 +1,10 @@
 # SARIF Output
 
-`tsar scan` can emit SARIF 2.1.0 for GitHub Code Scanning.
+`aigent-sec scan` can emit SARIF 2.1.0 for GitHub Code Scanning.
 
 ## Usage
 ```bash
-python tools/aigent-sec-cli/tsar.py scan . --format sarif > results.sarif
+aigent-sec scan . --format sarif > results.sarif
 ```
 
 ## Integration
@@ -12,8 +12,8 @@ python tools/aigent-sec-cli/tsar.py scan . --format sarif > results.sarif
 permissions:
   contents: read
   security-events: write
-- name: TSAR scan (SARIF)
-  run: python tools/aigent-sec-cli/tsar.py scan . --format sarif > results.sarif
+- name: AIGENT-SECURITY scan (SARIF)
+  run: aigent-sec scan . --format sarif > results.sarif
 - uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
   with:
     sarif_file: results.sarif

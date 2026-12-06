@@ -1,4 +1,4 @@
-# TSAR Roadmap
+# AIGENT-SECURITY Roadmap
 
 ## Status Legend
 - Shipped: implemented and present in the repository.
@@ -27,7 +27,7 @@ release criteria for the current codebase.
 
 ## v1.1 — Depth and Reach (Planned / partially delivered)
 - SARIF output from all scanners (currently only secure-review).
-- `tsar fix` command for auto-remediation of common patterns.
+- `aigent-sec fix` command for auto-remediation of common patterns.
 - Additional agent prompts: Aider, Codeium, Tabnine.
 - Bloom filter for secret scanning at scale.
 - Differential testing for crypto implementations.
@@ -35,9 +35,9 @@ release criteria for the current codebase.
 - GraphQL-specific fuzzing integration.
 
 ## v1.2 — Ecosystem (Planned)
-- PyPI-published `tsar-cli` with `pipx install tsar`.
+- PyPI-published CLI with `pipx install aigent-sec`.
 - Homebrew formula.
-- Docker image for CI (`ghcr.io/mohamedelghazali/tsar`).
+- Docker image for CI (`ghcr.io/mohamedelghazali/aigent-security`).
 - GitHub Action marketplace listing.
 - GitLab CI component registry.
 - VS Code extension marketplace listing.

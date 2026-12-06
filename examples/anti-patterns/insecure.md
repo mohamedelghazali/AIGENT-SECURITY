@@ -1,4 +1,4 @@
-# TSAR Anti-Pattern Examples (Do Not Use)
+# AIGENT-SECURITY Anti-Pattern Examples (Do Not Use)
 
 Each example is followed by the violation and the secure replacement.
 
@@ -17,7 +17,7 @@ cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
 const JWT_SECRET = "super-secret-key-change-me";
 
 // SECURE
-const JWT_SECRET = Buffer.from(process.env.TSAR_JWT_SECRET, 'base64');
+const JWT_SECRET = Buffer.from(process.env.AIGENT-SECURITY_JWT_SECRET, 'base64');
 ```
 
 ## 3. Weak Hashing (Java)

@@ -1,4 +1,4 @@
-// TSAR reference implementation: Go secure patterns.
+// AIGENT-SECURITY reference implementation: Go secure patterns.
 // Dependencies: golang.org/x/crypto/argon2, github.com/golang-jwt/jwt/v5
 package secure
 

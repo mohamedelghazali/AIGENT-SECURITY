@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
-    "TSAR_CLAUDE_DOMAINS": "development,agentic_ai,ai_security,secrets",
-    "TSAR_CLAUDE_SCOPES": "repo:read,repo:write"
+    "AIGENT_SECURITY_CLAUDE_DOMAINS": "development,agentic_ai,ai_security,secrets",
+    "AIGENT_SECURITY_CLAUDE_SCOPES": "repo:read,repo:write"
   },
   "hooks": {
     "UserPromptSubmit": [

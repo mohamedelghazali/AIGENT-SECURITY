@@ -1,4 +1,4 @@
-name: Build TSAR LSP
+name: Build AIGENT-SECURITY LSP
 
 on:
   push:

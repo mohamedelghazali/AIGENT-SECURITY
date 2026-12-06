@@ -1,4 +1,4 @@
-# TSAR Release Qualification
+# AIGENT-SECURITY Release Qualification
 
 This document separates the historical v1.1.1 release qualification from verification of the current `main` snapshot. A successful repository CI run is not evidence of a published release or a live cloud deployment.
 
@@ -78,11 +78,11 @@ The following boundaries are explicit:
 - No AWS credentials, production secrets, or deployed endpoints are included in the repository evidence.
 - S3 and DynamoDB do not share a transaction; a retained orphan S3 object can remain if the DynamoDB transaction fails.
 
-Therefore, the AWS WORM service is an implemented deployment candidate, **not an operational or production-verified service**. Operational qualification requires a successful GitHub Actions OIDC deployment and live verification of authenticated append, KMS Ed25519 receipt signature, durable latest-anchor read, idempotent retry, S3 Object Lock controls, and publication of the public KMS trust artifact for TSAR clients.
+Therefore, the AWS WORM service is an implemented deployment candidate, **not an operational or production-verified service**. Operational qualification requires a successful GitHub Actions OIDC deployment and live verification of authenticated append, KMS Ed25519 receipt signature, durable latest-anchor read, idempotent retry, S3 Object Lock controls, and publication of the public KMS trust artifact for AIGENT-SECURITY clients.
 
 ## Staging Scope
 
-A separate Staging environment is **not a required project milestone** for TSAR. The core rules, CLI, OPA/LSP integrations, and GitHub workflows are validated through local tests and CI. If the AWS WORM service is later deployed, it can be validated in an isolated AWS account or explicitly bounded test deployment; this does not create a requirement for a permanent, general-purpose Staging environment.
+A separate Staging environment is **not a required project milestone** for AIGENT-SECURITY. The core rules, CLI, OPA/LSP integrations, and GitHub workflows are validated through local tests and CI. If the AWS WORM service is later deployed, it can be validated in an isolated AWS account or explicitly bounded test deployment; this does not create a requirement for a permanent, general-purpose Staging environment.
 
 ## Qualification Decision
 
