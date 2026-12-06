@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIGENT-SEC (TSAR) secret scanner.
+"""AIGENT-SECURITY secret scanner.
 
 Blocks on detected credentials with O_NOFOLLOW regular-file enforcement,
 unconditional symlink/FIFO blocking, UTF-16/UTF-32 BOM & heuristic decoding,

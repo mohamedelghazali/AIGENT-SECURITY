@@ -1,4 +1,4 @@
-// TSAR reference implementation: Node.js secure patterns.
+// AIGENT-SECURITY reference implementation: Node.js secure patterns.
 // Dependencies: argon2, @noble/ciphers, jose, zod
 
 const crypto = require('node:crypto');
@@ -36,7 +36,7 @@ class AEADBox {
     this.key = masterKey;
   }
   derive(purpose) {
-    return Buffer.from(crypto.hkdfSync('sha256', this.key, Buffer.alloc(0), Buffer.from('tsar/aead/' + purpose), 32));
+    return Buffer.from(crypto.hkdfSync('sha256', this.key, Buffer.alloc(0), Buffer.from('aigent-security/aead/' + purpose), 32));
   }
   encrypt(plaintext, aad) {
     const key = this.derive('data');
@@ -54,7 +54,7 @@ class AEADBox {
   }
 }
 
-const JWT_SECRET = Buffer.from(process.env.TSAR_JWT_SECRET, 'base64');
+const JWT_SECRET = Buffer.from(process.env.AIGENT-SECURITY_JWT_SECRET, 'base64');
 
 async function issueToken(userId, ttlSeconds = 900) {
   return new SignJWT({ sub: userId })

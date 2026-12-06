@@ -1,4 +1,4 @@
-"""End-to-end: scaffold a project, integrate TSAR, verify enforcement."""
+"""End-to-end: scaffold a project, integrate AIGENT-SECURITY, verify enforcement."""
 import subprocess
 import sys
 from pathlib import Path

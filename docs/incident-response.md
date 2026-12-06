@@ -1,11 +1,11 @@
 # Incident Response
 
 ## Scope
-Applies to any project using TSAR when a security incident is suspected:
+Applies to any project using AIGENT-SECURITY when a security incident is suspected:
 secret exposure, unsafe code merged, compromised dependency, or compromised agent.
 
 ## Phase 1 — Detect
-- `tsar scan` runs in CI on every PR.
+- `aigent-sec scan` runs in CI on every PR.
 - Alerting on: secret detections in main, HIGH findings, unusual agent behavior,
   unexpected manifest version changes.
 - Log agent-generated code with manifest version in commit metadata.
@@ -65,7 +65,7 @@ secret exposure, unsafe code merged, compromised dependency, or compromised agen
 1. Revert the merge.
 2. Fix under the correct rule.
 3. Add a test that fails on the old pattern.
-4. Re-run `tsar scan` before re-merging.
+4. Re-run `aigent-sec scan` before re-merging.
 
 ### Compromised Dependency
 1. Pin to a known-good version.

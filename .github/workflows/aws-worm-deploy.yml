@@ -64,7 +64,7 @@ jobs:
       TF_VAR_bucket_name: ${{ inputs.anchor_bucket }}
       TF_VAR_token_secret_arn: ${{ inputs.token_secret_arn }}
       TF_VAR_retention_days: ${{ inputs.retention_days }}
-      TF_VAR_allowed_repositories: '["mohamedelghazali/TSAR"]'
+      TF_VAR_allowed_repositories: '["mohamedelghazali/AIGENT-SECURITY"]'
     steps:
       - name: Validate deployment inputs
         shell: bash
@@ -181,7 +181,7 @@ jobs:
           TSAR_WORM_RETENTION_DAYS: ${{ inputs.retention_days }}
           GITHUB_SHA: ${{ github.sha }}
         run: python aws-worm-service/tools/live_smoke_test.py
-      - name: Export service trust file for TSAR clients
+      - name: Export service trust file for AIGENT-SECURITY clients
         if: ${{ inputs.mode == 'apply' }}
         env:
           KMS_KEY_ARN: ${{ steps.outputs.outputs.signing_key_arn }}

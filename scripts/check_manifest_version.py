@@ -10,7 +10,7 @@ def main():
     local = re.search(r'version:\s*"([\d.]+)"', p.read_text()).group(1)
     url = re.search(r'check_url:\s*"([^"]+)"', p.read_text()).group(1)
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TSAR-Check/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "AIGENT-SECURITY-Check/1.0"})
         with urllib.request.urlopen(req, timeout=15) as resp:
             remote = re.search(r'version:\s*"([\d.]+)"', resp.read().decode()).group(1)
     except Exception as e:

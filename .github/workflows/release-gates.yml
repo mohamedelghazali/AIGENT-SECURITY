@@ -1,4 +1,4 @@
-name: TSAR Complete Release Gates
+name: AIGENT-SECURITY Complete Release Gates
 
 on:
   push:

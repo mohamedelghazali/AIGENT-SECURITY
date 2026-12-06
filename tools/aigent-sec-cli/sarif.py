@@ -1,4 +1,4 @@
-"""SARIF 2.1.0 emitter for TSAR findings."""
+"""SARIF 2.1.0 emitter for AIGENT-SECURITY findings."""
 import json
 from pathlib import Path
 
@@ -25,6 +25,19 @@ CWE_MAP = {
     "private_key": "CWE-798",
     "high_entropy": "CWE-798",
 }
+
+def _resolve_driver_version() -> str:
+    version_file = Path(__file__).resolve().parents[2] / "VERSION"
+    if version_file.is_file():
+        val = version_file.read_text(encoding="utf-8").strip()
+        if val:
+            return val
+    try:
+        from importlib.metadata import version as pkg_version
+        return pkg_version("tsar-cli")
+    except Exception:
+        return "1.3.0"
+
 
 def emit(findings, out_path: Path):
     rules = {}
@@ -55,8 +68,8 @@ def emit(findings, out_path: Path):
         "version": "2.1.0",
         "runs": [{
             "tool": {"driver": {
-                "name": "TSAR",
-                "version": "1.1.1",
+                "name": "AIGENT-SECURITY",
+                "version": _resolve_driver_version(),
                 "rules": list(rules.values()),
             }},
             "results": results,

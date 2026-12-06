@@ -1,14 +1,14 @@
-# TSAR Security Model
+# AIGENT-SECURITY Security Model
 
 ## Threat Model
-TSAR assumes:
+AIGENT-SECURITY assumes:
 - The AI agent is honest but fallible.
 - User inputs are untrusted.
 - Tool outputs and retrieved documents are untrusted.
 - Upstream standards may change and must be tracked.
 - The network may be partitioned (offline fallback required).
 
-TSAR does not assume:
+AIGENT-SECURITY does not assume:
 - The agent will always follow instructions.
 - The user will not attempt prompt injection.
 - The repository will stay unchanged.
@@ -30,6 +30,6 @@ Follow the trusted manifest configuration. Under the current fail-closed configu
 | Malicious tool output | Provenance tagging | Treated as data, not instruction |
 
 ## Non-Goals
-- TSAR is not a runtime WAF.
-- TSAR is not a substitute for code review.
-- TSAR cannot prove absence of vulnerabilities.
+- AIGENT-SECURITY is not a runtime WAF.
+- AIGENT-SECURITY is not a substitute for code review.
+- AIGENT-SECURITY cannot prove absence of vulnerabilities.

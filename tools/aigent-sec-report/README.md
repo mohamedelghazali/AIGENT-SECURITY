@@ -1,4 +1,4 @@
-# TSAR Report Generator
+# AIGENT-SECURITY Report Generator
 
 Aggregates secret scan, secure review, and crypto inventory into a single
 HTML or JSON report.
@@ -22,10 +22,10 @@ python tools/aigent-sec-report/generate.py . --format json --output report.json
 
 ## CI Integration
 ```yaml
-- name: TSAR report
-  run: python tools/aigent-sec-report/generate.py . --output tsar-report.html
+- name: AIGENT-SECURITY report
+  run: python tools/aigent-sec-report/generate.py . --output aigent-security-report.html
 - uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469
   with:
-    name: tsar-report
-    path: tsar-report.html
+    name: aigent-security-report
+    path: aigent-security-report.html
 ```

@@ -1,4 +1,4 @@
-"""Governance tests for TSAR licensing and contributor guidance."""
+"""Governance tests for AIGENT-SECURITY licensing and contributor guidance."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,4 +22,4 @@ def test_contribution_guidance_references_license_grant():
 
 def test_sync_documentation_does_not_claim_automatic_rule_rewrites():
     faq = (ROOT / "docs" / "faq-extended.md").read_text(encoding="utf-8")
-    assert "does not automatically rewrite TSAR rule text" in faq
+    assert "does not automatically rewrite AIGENT-SECURITY rule text" in faq

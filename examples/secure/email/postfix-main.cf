@@ -1,4 +1,4 @@
-# TSAR reference: Postfix hardening
+# AIGENT-SECURITY reference: Postfix hardening
 smtpd_tls_security_level = may
 smtpd_tls_protocols = >=TLSv1.2
 smtpd_tls_mandatory_protocols = >=TLSv1.2

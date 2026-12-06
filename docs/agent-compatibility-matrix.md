@@ -35,10 +35,10 @@ Machine-readable profile registry: [integrations/agent-profiles.json](../integra
 
 ## Local fallback procedure
 
-1. Clone AIGENT-SEC into the project (for example, .tsar/).
-2. Configure the agent's supported instruction mechanism to load .tsar/prompts/universal.md.
-3. Use the matching profile in .tsar/integrations/agent-profiles.json to determine the host-specific target.
-4. Set AIGENT-SEC_DIR=.tsar in CI where applicable.
+1. Clone AIGENT-SEC into the project (for example, .aigent-security/).
+2. Configure the agent's supported instruction mechanism to load .aigent-security/prompts/universal.md.
+3. Use the matching profile in .aigent-security/integrations/agent-profiles.json to determine the host-specific target.
+4. Set AIGENT_SECURITY_DIR=.aigent-security in CI where applicable.
 5. Keep policy files pinned to one immutable AIGENT-SEC commit and verify the manifest before security-sensitive work.
 
 ## Verification

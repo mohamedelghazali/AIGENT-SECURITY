@@ -1,6 +1,6 @@
 # CI/CD Integration
 
-TSAR ships four ready-made pipeline templates. All run the same three checks:
+AIGENT-SECURITY ships four ready-made pipeline templates. All run the same three checks:
 
 1. **Secret scan** — blocks on any hardcoded secret.
 2. **Secure review** — blocks on HIGH findings.
@@ -14,12 +14,12 @@ The workflow runs on every push and pull request. It fails on secret or HIGH fin
 ## GitLab CI
 Copy `integrations/gitlab-ci/aigent-sec.yml` to `.gitlab-ci.yml` (or include it).
 
-The job `tsar:scan` runs in the `test` stage and blocks the pipeline on failure.
+The job `aigent-sec:scan` runs in the `test` stage and blocks the pipeline on failure.
 
 ## Bitbucket Pipelines
 Copy `integrations/bitbucket/aigent-sec.yml` to `bitbucket-pipelines.yml`.
 
-The `tsar-scan` step runs on every branch.
+The `AIGENT-SEC Security Scan` step runs on every branch.
 
 ## Azure DevOps
 Copy `integrations/azure-devops/aigent-sec.yml` as a pipeline template and reference it from your main pipeline.

@@ -87,3 +87,33 @@ def test_all_prompts_have_core_reference():
             continue
         assert "CORE_DIRECTIVE" in text or "core" in text.lower(), \
             f"{f.name} does not reference core directive"
+
+
+def test_release_version_synchronization():
+    import json
+    import tomllib
+
+    expected = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", expected)
+
+    manifest = yaml.safe_load((ROOT / "manifest.yaml").read_text(encoding="utf-8"))
+    assert manifest["version"] == expected
+
+    root_pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert root_pyproject["project"]["version"] == expected
+
+    cli_pyproject = tomllib.loads((ROOT / "tools" / "aigent-sec-cli" / "pyproject.toml").read_text(encoding="utf-8"))
+    assert cli_pyproject["project"]["version"] == expected
+
+    lsp_pkg = json.loads((ROOT / "tools" / "aigent-sec-lsp" / "package.json").read_text(encoding="utf-8"))
+    assert lsp_pkg["version"] == expected
+
+    web_pkg = json.loads((ROOT / "tools" / "aigent-sec-web" / "package.json").read_text(encoding="utf-8"))
+    assert web_pkg["version"] == expected
+
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"## [{expected}]" in changelog
+
+    bundle = (ROOT / "llms-full.txt").read_text(encoding="utf-8")
+    assert f"# AIGENT-SECURITY Agent Governance Bundle (v{expected})" in bundle
+    assert f'version: "{expected}"' in bundle

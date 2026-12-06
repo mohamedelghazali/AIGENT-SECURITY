@@ -40,5 +40,5 @@ variable "token_secret_arn" {
 
 variable "allowed_repositories" {
   type    = list(string)
-  default = ["mohamedelghazali/TSAR"]
+  default = ["mohamedelghazali/AIGENT-SECURITY"]
 }

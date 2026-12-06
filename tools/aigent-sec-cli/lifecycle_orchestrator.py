@@ -56,7 +56,7 @@ def start_lifecycle(
     manifest_path = root / "manifest.yaml"
     verifier = root / "tools" / "aigent-sec-cli" / "verify_upstream.py"
     if not manifest_path.is_file() or not verifier.is_file():
-        raise LifecycleStartError("TSAR manifest or upstream verifier is missing")
+        raise LifecycleStartError("AIGENT-SECURITY manifest or upstream verifier is missing")
     try:
         import yaml
         manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
@@ -99,7 +99,7 @@ def start_lifecycle(
         required = ("commit_sha", "manifest_version", "manifest_sha256", "loaded_policy_sha256")
         if any(not evidence.get(key) for key in required):
             raise LifecycleStartError("preflight PASS report is missing required provenance fields")
-        if evidence.get("repository") != "mohamedelghazali/TSAR":
+        if evidence.get("repository") not in {"mohamedelghazali/AIGENT-SECURITY", "mohamedelghazali/TSAR"}:
             raise LifecycleStartError("preflight report repository identity mismatch")
 
     gate_status = {gate: "PENDING" for gate in plan.required_gates}

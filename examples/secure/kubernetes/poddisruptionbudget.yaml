@@ -1,10 +1,10 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: tsar-app
-  namespace: tsar-example
+  name: aigent-security-app
+  namespace: aigent-security-example
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: tsar-app
+      app: aigent-security-app

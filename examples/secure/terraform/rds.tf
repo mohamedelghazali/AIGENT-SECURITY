@@ -1,5 +1,5 @@
 resource "aws_db_instance" "app" {
-  identifier                          = "tsar-app-${var.environment}"
+  identifier                          = "aigent-security-app-${var.environment}"
   engine                              = "postgres"
   engine_version                      = "16.2"
   instance_class                      = "db.t4g.medium"
@@ -9,7 +9,7 @@ resource "aws_db_instance" "app" {
   storage_type                        = "gp3"
   db_subnet_group_name                = aws_db_subnet_group.app.name
   parameter_group_name                = aws_db_parameter_group.app.name
-  username                            = "tsaradmin"
+  username                            = "aigentsecadmin"
   manage_master_user_password         = true
   vpc_security_group_ids              = [aws_security_group.rds.id]
   publicly_accessible                 = false
@@ -31,7 +31,7 @@ resource "aws_db_instance" "app" {
 }
 
 resource "aws_db_parameter_group" "app" {
-  name   = "tsar-app-${var.environment}"
+  name   = "aigent-security-app-${var.environment}"
   family = "postgres16"
   parameter {
     name  = "rds.force_ssl"

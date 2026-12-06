@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
-# TSAR pre-commit hook: blocks commit on secrets or HIGH findings.
+# AIGENT-SECURITY pre-commit hook: blocks commit on secrets or HIGH findings.
 set -euo pipefail
 
-TSAR_DIR="${TSAR_DIR:-$(git rev-parse --show-toplevel)/.tsar}"
-if [ ! -d "$TSAR_DIR" ]; then
-  echo "TSAR not installed at $TSAR_DIR; skipping"
+ROOT_TOP="$(git rev-parse --show-toplevel)"
+if [ -n "${AIGENT_SECURITY_DIR:-}" ]; then
+  SCAN_DIR="$AIGENT_SECURITY_DIR"
+elif [ -n "${TSAR_DIR:-}" ]; then
+  SCAN_DIR="$SCAN_DIR"
+elif [ -d "$ROOT_TOP/.aigent-security" ]; then
+  SCAN_DIR="$ROOT_TOP/.aigent-security"
+else
+  SCAN_DIR="$ROOT_TOP/.tsar"
+fi
+if [ ! -d "$SCAN_DIR" ]; then
+  echo "AIGENT-SECURITY not installed at $SCAN_DIR; skipping"
   exit 0
 fi
 
@@ -19,12 +28,12 @@ for f in $STAGED; do
   git show ":$f" > "$TMP/$f" 2>/dev/null || true
 done
 
-python "$TSAR_DIR/skills/secret-scanner/scanner.py" "$TMP" || {
-  echo "TSAR: secrets detected; commit blocked."
+python "$SCAN_DIR/skills/secret-scanner/scanner.py" "$TMP" || {
+  echo "AIGENT-SECURITY: secrets detected; commit blocked."
   exit 1
 }
 
-python "$TSAR_DIR/skills/secure-review/review.py" "$TMP" || {
-  echo "TSAR: high-severity findings; commit blocked."
+python "$SCAN_DIR/skills/secure-review/review.py" "$TMP" || {
+  echo "AIGENT-SECURITY: high-severity findings; commit blocked."
   exit 1
 }

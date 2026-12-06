@@ -1,4 +1,4 @@
-"""TSAR reference: secure Kafka producer with TLS, SASL, and AEAD payloads."""
+"""AIGENT-SECURITY reference: secure Kafka producer with TLS, SASL, and AEAD payloads."""
 import json
 import os
 from confluent_kafka import Producer
@@ -6,14 +6,14 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives import hashes
 
-MASTER_KEY = bytes.fromhex(os.environ["TSAR_MASTER_KEY_HEX"])
+MASTER_KEY = bytes.fromhex(os.environ["AIGENT-SECURITY_MASTER_KEY_HEX"])
 
 def derive(purpose: bytes) -> bytes:
     return HKDF(
         algorithm=hashes.SHA256(),
         length=32,
         salt=None,
-        info=b"tsar/kafka/" + purpose,
+        info=b"aigent-security/kafka/" + purpose,
     ).derive(MASTER_KEY)
 
 def encrypt_payload(payload: dict, topic: str) -> bytes:
@@ -46,7 +46,7 @@ def publish(topic: str, key: str, payload: dict) -> None:
         key=key.encode(),
         value=envelope,
         headers={
-            "content-type": "application/x-tsar-aead",
+            "content-type": "application/x-aigent-security-aead",
             "schema-version": "1",
         },
     )

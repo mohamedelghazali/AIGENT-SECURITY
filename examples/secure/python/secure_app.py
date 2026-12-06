@@ -1,4 +1,4 @@
-"""TSAR reference implementation: Python secure patterns.
+"""AIGENT-SECURITY reference implementation: Python secure patterns.
 
 Dependencies: argon2-cffi, cryptography, pyjwt
 """
@@ -48,7 +48,7 @@ class AEADBox:
             algorithm=hashes.SHA256(),
             length=32,
             salt=None,
-            info=b"tsar/aead/" + purpose,
+            info=b"aigent-security/aead/" + purpose,
         ).derive(self._key)
 
     def encrypt(self, plaintext: bytes, aad: bytes) -> bytes:
@@ -64,7 +64,7 @@ class AEADBox:
         key = self._derive(b"data")
         return AESGCM(key).decrypt(nonce, ct, aad)
 
-JWT_SECRET = os.environ["TSAR_JWT_SECRET"].encode()
+JWT_SECRET = os.environ["AIGENT-SECURITY_JWT_SECRET"].encode()
 JWT_ALG = "HS256"
 
 def issue_token(user_id: str, ttl_minutes: int = 15) -> str:

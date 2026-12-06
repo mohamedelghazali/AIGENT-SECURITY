@@ -1,4 +1,4 @@
-"""Regression and 10-model adversarial validation tests for TSAR adoption."""
+"""Regression and 10-model adversarial validation tests for AIGENT-SECURITY adoption."""
 
 from __future__ import annotations
 

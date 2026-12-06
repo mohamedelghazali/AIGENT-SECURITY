@@ -1,4 +1,4 @@
-"""AWS-backed TSAR external WORM anchor API.
+"""AWS-backed AIGENT-SECURITY external WORM anchor API.
 
 Runtime: AWS Lambda Python 3.12. All durable append ordering is committed in
 DynamoDB transactions; audit snapshots and signed receipts are retained in S3
@@ -34,7 +34,7 @@ KMS_KEY_ID = os.environ["SIGNING_KEY_ARN"]
 TOKEN_SECRET_ARN = os.environ["TOKEN_SECRET_ARN"]
 SERVICE_ID = os.environ["SERVICE_ID"]
 RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "365"))
-ALLOWED_REPOSITORIES = set(filter(None, os.environ.get("ALLOWED_REPOSITORIES", "mohamedelghazali/TSAR").split(",")))
+ALLOWED_REPOSITORIES = set(filter(None, os.environ.get("ALLOWED_REPOSITORIES", "mohamedelghazali/AIGENT-SECURITY").split(",")))
 _RUN_ID = re.compile(r"^[0-9a-f]{64}$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 

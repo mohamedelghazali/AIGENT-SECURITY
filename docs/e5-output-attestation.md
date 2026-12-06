@@ -2,7 +2,7 @@
 
 ## Scope
 
-TSAR already provides Ed25519 reviewer attestations for lifecycle gates. This integration makes the E4 output-verification result a mandatory lifecycle gate and validates its contents before a reviewer can attest it.
+AIGENT-SECURITY already provides Ed25519 reviewer attestations for lifecycle gates. This integration makes the E4 output-verification result a mandatory lifecycle gate and validates its contents before a reviewer can attest it.
 
 ## Required gate
 
@@ -15,7 +15,7 @@ Every task plan now includes `output_verification`. It starts as `PENDING` and c
 - records every mandatory check as `PASS` with exit code 0; and
 - has no missing or failed required checks.
 
-The lifecycle attestation then binds the exact evidence file path, SHA-256, size, task context, upstream TSAR commit, reviewer key identity, decision, timestamp and Ed25519 signature. The trusted reviewer keyring must remain outside the project root.
+The lifecycle attestation then binds the exact evidence file path, SHA-256, size, task context, upstream AIGENT-SECURITY commit, reviewer key identity, decision, timestamp and Ed25519 signature. The trusted reviewer keyring must remain outside the project root.
 
 ## Workflow
 
@@ -26,7 +26,7 @@ The lifecycle attestation then binds the exact evidence file path, SHA-256, size
 5. Record it with the lifecycle evidence command.
 6. Run lifecycle verification. Completion is allowed only when every required gate and every evidence integrity check passes.
 
-The private signing operation is intentionally external to TSAR; TSAR never stores or generates a reviewer's private key. Reviewer identity and allowed gate scope come from the externally protected trusted keyring.
+The private signing operation is intentionally external to AIGENT-SECURITY; AIGENT-SECURITY never stores or generates a reviewer's private key. Reviewer identity and allowed gate scope come from the externally protected trusted keyring.
 
 ## Failure behavior
 

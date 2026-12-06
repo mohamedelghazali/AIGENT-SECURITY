@@ -1,19 +1,19 @@
 resource "aws_security_group" "app" {
-  name        = "tsar-app-${var.environment}"
+  name        = "aigent-security-app-${var.environment}"
   description = "Application workload security group"
   vpc_id      = aws_vpc.main.id
   egress      = []
 
-  tags = { Name = "tsar-app-${var.environment}" }
+  tags = { Name = "aigent-security-app-${var.environment}" }
 }
 
 resource "aws_security_group" "rds" {
-  name        = "tsar-rds-${var.environment}"
+  name        = "aigent-security-rds-${var.environment}"
   description = "RDS access from application workloads only"
   vpc_id      = aws_vpc.main.id
   egress      = []
 
-  tags = { Name = "tsar-rds-${var.environment}" }
+  tags = { Name = "aigent-security-rds-${var.environment}" }
 }
 
 resource "aws_vpc_security_group_egress_rule" "app_to_rds" {

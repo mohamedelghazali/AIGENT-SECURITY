@@ -1,4 +1,4 @@
-"""TSAR reference: secure Vault client with short TTL and fail-closed."""
+"""AIGENT-SECURITY reference: secure Vault client with short TTL and fail-closed."""
 import os
 import time
 import threading

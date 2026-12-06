@@ -43,7 +43,7 @@ def fetch(url: str) -> bytes:
     request = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "TSAR-Standards-Sync/2.1 (+https://github.com/mohamedelghazali/TSAR)",
+            "User-Agent": "AIGENT-SECURITY-Standards-Sync/2.1 (+https://github.com/mohamedelghazali/AIGENT-SECURITY)",
             "Accept": "text/html, text/plain, application/json, application/pdf, */*",
         },
     )
@@ -176,7 +176,7 @@ def main() -> int:
         write_github_outputs(changed)
         print(
             "Fingerprint cache updated atomically. Review upstream content and "
-            "update TSAR rules manually before merging."
+            "update AIGENT-SECURITY rules manually before merging."
         )
         return 0
     except Exception as exc:

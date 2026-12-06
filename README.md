@@ -8,7 +8,7 @@ AIGENT-SEC brings security policy, domain-specific engineering rules, agent inte
 
 ## Governance baseline
 
-AIGENT-SEC carries forward the existing v1.2.0 governance baseline. The rebranding and Cloudflare skill integration do not, by themselves, constitute a new release qualification.
+The current release baseline is **v1.3.0**, building on the v1.2.0 governance baseline with P0 hook, scanner, LSP, and cross-platform security remediation, repository-wide AIGENT-SECURITY identity standardization, and the integrated Cloudflare security-audit skill.
 
 | Capability | Current baseline |
 |---|---:|

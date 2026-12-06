@@ -15,7 +15,7 @@ def test_report_html(tmp_path):
     r = run(["report", str(tmp_path), "--output", str(out)])
     assert r.returncode == 0, r.stdout + r.stderr
     assert out.exists()
-    assert "TSAR Security Report" in out.read_text()
+    assert "AIGENT-SECURITY Security Report" in out.read_text()
 
 def test_compliance_soc2():
     r = run(["compliance", "soc2"])

@@ -14,39 +14,39 @@ The `aigent-sec` executable is a branded alias for the legacy-compatible `tsar` 
 
 | Command | Description |
 |---|---|
-| `tsar scan [path] [--format text\|sarif]` | Secret + secure review |
-| `tsar inventory [path]` | Cryptographic inventory |
-| `tsar lint` | Validate AIGENT-SEC rules |
-| `tsar version` | Compare local/remote manifest version |
-| `tsar drift` | Detect drift between local and remote manifest (legacy version/file-set comparison) |
-| `tsar agent-gate [--domain NAME] -- COMMAND [ARGS...]` | Fail-closed preflight gate before launching a controlled agent command; exports pinned provenance via environment variables |
+| `aigent-sec scan [path] [--format text\|sarif]` | Secret + secure review |
+| `aigent-sec inventory [path]` | Cryptographic inventory |
+| `aigent-sec lint` | Validate AIGENT-SEC rules |
+| `aigent-sec version` | Compare local/remote manifest version |
+| `aigent-sec drift` | Detect drift between local and remote manifest (legacy version/file-set comparison) |
+| `aigent-sec agent-gate [--domain NAME] -- COMMAND [ARGS...]` | Fail-closed preflight gate before launching a controlled agent command; exports pinned provenance via environment variables |
 | `tool_boundary.ToolBoundary` | Python dispatch API for registered tools; enforces action/resource/scope checks, action-bound approvals, and audit events before dispatch |
 | `reference_host.ReferenceHost` | E6 reference host adapter composing pinned policy injection, guarded tool dispatch, trusted process checks, and E5 evidence handoff; host-specific, not a provider-wide interceptor |
-| `claude_code_hook` / `tsar-claude-hook` | Claude Code `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `PostToolUseFailure` integration; mandatory pinned-policy reads and strict file-tool allowlist |
-| `tsar verify-upstream [--domain NAME]` | Pin upstream to one commit, validate manifest and all active paths, and fetch core plus selected domain rules (fail-closed) |
-| `tsar threat-model <file>` | STRIDE threat model |
-| `tsar lifecycle-plan <task> [--domain NAME] [--impact auto\|standard\|high]` | Create a deterministic lifecycle plan; does not execute or approve work |
-| `tsar lifecycle-start <task> --audit-file PATH [--domain NAME]` | Start a lifecycle run after upstream preflight |
-| `tsar lifecycle-evidence --audit-file PATH --gate NAME --evidence PATH --attestation PATH --trusted-reviewers PATH` | Attach authenticated, evidence-backed reviewer approval to a lifecycle gate |
-| `tsar lifecycle-verify --audit-file PATH --trusted-reviewers PATH` | Verify lifecycle evidence, reviewer signatures, and gate completeness |
-| `tsar lifecycle-anchor --audit-file PATH --trusted-reviewers PATH --endpoint URL --service-trust PATH` | Append a verified lifecycle snapshot to an external signed WORM service |
-| `tsar lifecycle-anchor-verify --audit-file PATH --trusted-reviewers PATH --endpoint URL --service-trust PATH` | Verify the latest external WORM receipt against the local audit |
-| `tsar report [path] [--format html\|json]` | Full report |
-| `tsar compliance <framework>` | Compliance reference check |
-| `tsar init [path] --agent <name>` | Bootstrap AIGENT-SEC into a project |
+| `claude_code_hook` / `aigent-sec-claude-hook` (legacy alias `tsar-claude-hook`) | Claude Code `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `PostToolUseFailure` integration; mandatory pinned-policy reads and strict file-tool allowlist |
+| `aigent-sec verify-upstream [--domain NAME]` | Pin upstream to one commit, validate manifest and all active paths, and fetch core plus selected domain rules (fail-closed) |
+| `aigent-sec threat-model <file>` | STRIDE threat model |
+| `aigent-sec lifecycle-plan <task> [--domain NAME] [--impact auto\|standard\|high]` | Create a deterministic lifecycle plan; does not execute or approve work |
+| `aigent-sec lifecycle-start <task> --audit-file PATH [--domain NAME]` | Start a lifecycle run after upstream preflight |
+| `aigent-sec lifecycle-evidence --audit-file PATH --gate NAME --evidence PATH --attestation PATH --trusted-reviewers PATH` | Attach authenticated, evidence-backed reviewer approval to a lifecycle gate |
+| `aigent-sec lifecycle-verify --audit-file PATH --trusted-reviewers PATH` | Verify lifecycle evidence, reviewer signatures, and gate completeness |
+| `aigent-sec lifecycle-anchor --audit-file PATH --trusted-reviewers PATH --endpoint URL --service-trust PATH` | Append a verified lifecycle snapshot to an external signed WORM service |
+| `aigent-sec lifecycle-anchor-verify --audit-file PATH --trusted-reviewers PATH --endpoint URL --service-trust PATH` | Verify the latest external WORM receipt against the local audit |
+| `aigent-sec report [path] [--format html\|json]` | Full report |
+| `aigent-sec compliance <framework>` | Compliance reference check |
+| `aigent-sec init [path] --agent <name>` | Bootstrap AIGENT-SEC into a project |
 
 ## Examples
 
 ```bash
-tsar scan .
-tsar scan . --format sarif --output results.sarif
-tsar report . --format html --output report.html
-tsar compliance soc2
-tsar drift
-tsar verify-upstream --domain api --domain iam
-tsar lifecycle-plan "Implement OAuth login API" --domain iam --domain api
-tsar lifecycle-start "Implement OAuth login API" --domain iam --domain api --audit-file .tsar/runs/oauth-login.json
-tsar init . --agent cursor
+aigent-sec scan .
+aigent-sec scan . --format sarif --output results.sarif
+aigent-sec report . --format html --output report.html
+aigent-sec compliance soc2
+aigent-sec drift
+aigent-sec verify-upstream --domain api --domain iam
+aigent-sec lifecycle-plan "Implement OAuth login API" --domain iam --domain api
+aigent-sec lifecycle-start "Implement OAuth login API" --domain iam --domain api --audit-file .tsar/runs/oauth-login.json
+aigent-sec init . --agent cursor
 ```
 
 ## Exit Codes
@@ -57,7 +57,7 @@ tsar init . --agent cursor
 
 ## Lifecycle audit verification
 
-Run `tsar lifecycle-verify --audit-file .tsar/runs/run.json --trusted-reviewers C:/secure/tsar/trusted-reviewers.json` to re-hash every evidence file and verify each Ed25519 reviewer signature against an external trust keyring. Exit code 0 means evidence integrity is valid and every lifecycle gate is complete. Exit code 1 means invalid evidence, an incomplete lifecycle, or a signed FAIL decision; inspect `integrity_status` and `lifecycle_status` separately. Exit code 2 means the audit or trust store could not be verified.
+Run `aigent-sec lifecycle-verify --audit-file .tsar/runs/run.json --trusted-reviewers C:/secure/aigent-security/trusted-reviewers.json` to re-hash every evidence file and verify each Ed25519 reviewer signature against an external trust keyring. Exit code 0 means evidence integrity is valid and every lifecycle gate is complete. Exit code 1 means invalid evidence, an incomplete lifecycle, or a signed FAIL decision; inspect `integrity_status` and `lifecycle_status` separately. Exit code 2 means the audit or trust store could not be verified.
 
 ## Authenticated lifecycle evidence
 
@@ -83,8 +83,8 @@ The payload can be prepared with `build_attestation_payload()` from `lifecycle_e
 Example:
 
 ```bash
-tsar lifecycle-evidence --audit-file .tsar/runs/run.json --gate core_policy_review --evidence evidence/core-review.md --attestation evidence/reviewer-attestation.json --trusted-reviewers C:/secure/tsar/trusted-reviewers.json
-tsar lifecycle-verify --audit-file .tsar/runs/run.json --trusted-reviewers C:/secure/tsar/trusted-reviewers.json
+aigent-sec lifecycle-evidence --audit-file .tsar/runs/run.json --gate core_policy_review --evidence evidence/core-review.md --attestation evidence/reviewer-attestation.json --trusted-reviewers C:/secure/aigent-security/trusted-reviewers.json
+aigent-sec lifecycle-verify --audit-file .tsar/runs/run.json --trusted-reviewers C:/secure/aigent-security/trusted-reviewers.json
 ```
 
 Legacy attestations without the lifecycle-context binding are intentionally reported as unauthenticated and must be regenerated. An empty evidence list with pending gates is reported as `INCOMPLETE`, never as a successful completed run. The verifier also requires the persisted gate map to match the exact unique `required_gates` list in the strict task plan; omitted, injected, duplicate, or malformed gates fail closed. `integrity_status` reports cryptographic/evidence consistency; `lifecycle_status` reports `COMPLETE`, `IN_PROGRESS`, or `FAILED`; overall `status` is `PASS` only when both integrity is valid and every gate is complete. Legacy unsigned evidence is intentionally reported as unauthenticated. A valid signature proves possession of a trusted private key and authorization encoded in the external keyring; it does not independently prove the human's identity, evidence truth, reviewer independence, or organizational authority. Protect the keyring and private keys with an independently administered process. The audit record remains locally mutable/deletable; signed events or an external append-only log are still required for tamper resistance.
@@ -115,10 +115,10 @@ Set the bearer token in the environment variable `TSAR_AUDIT_ANCHOR_TOKEN`; neve
 
 ```bash
 # Append the current verified snapshot; the receipt file is create-only.
-tsar lifecycle-anchor --audit-file .tsar/runs/run.json --trusted-reviewers C:/secure/tsar/trusted-reviewers.json --endpoint https://worm.example --service-trust C:/secure/tsar/anchor-service.json --receipt .tsar/receipts/run-anchor.json
+aigent-sec lifecycle-anchor --audit-file .tsar/runs/run.json --trusted-reviewers C:/secure/aigent-security/trusted-reviewers.json --endpoint https://worm.example --service-trust C:/secure/aigent-security/anchor-service.json --receipt .tsar/receipts/run-anchor.json
 
 # Verify that the remote latest anchor matches the current local audit bytes.
-tsar lifecycle-anchor-verify --audit-file .tsar/runs/run.json --trusted-reviewers C:/secure/tsar/trusted-reviewers.json --endpoint https://worm.example --service-trust C:/secure/tsar/anchor-service.json
+aigent-sec lifecycle-anchor-verify --audit-file .tsar/runs/run.json --trusted-reviewers C:/secure/aigent-security/trusted-reviewers.json --endpoint https://worm.example --service-trust C:/secure/aigent-security/anchor-service.json
 ```
 
 ### Required service API contract

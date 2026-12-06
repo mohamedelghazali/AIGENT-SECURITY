@@ -1,4 +1,4 @@
-# TSAR AWS WORM Anchor Service
+# AIGENT-SECURITY AWS WORM Anchor Service
 
 This directory contains an AWS Lambda implementation of the external anchor API
 and Terraform for a deployment that has not been provisioned by this repository.
@@ -38,7 +38,7 @@ required.
    `token.actions.githubusercontent.com` in the target AWS account.
 2. Create a dedicated IAM deployment role trusted for audience
    `sts.amazonaws.com` and subject
-   `repo:mohamedelghazali/TSAR:environment:aws-production`. Scope its
+   `repo:mohamedelghazali/AIGENT-SECURITY:environment:aws-production`. Scope its
    permissions to the state bucket, this service's resources, read access to
    the configured Secrets Manager secret, and `iam:PassRole` only for the
    Lambda execution role.
@@ -66,14 +66,14 @@ Provide the role ARN, region, both bucket names, secret ARN, and retention.
 - The workflow exports the public KMS trust file and publishes it as the
   `tsar-worm-service-trust` workflow artifact. Download it from the completed
   Actions run and verify its printed fingerprint through an independent
-  administrative channel before distributing it to TSAR clients.
+  administrative channel before distributing it to AIGENT-SECURITY clients.
 
 The workflow does not run on pull requests, stores no AWS credentials, and
 does not destroy resources or shorten retention. Existing state-bucket
 policies are preserved; an existing bucket must already deny insecure
 transport.
 
-The KMS `Sign` call uses `ED25519_SHA_512` with `MessageType=RAW`, matching the standard Ed25519 signature verified by the TSAR client. Do not switch to the pre-hash variant without changing and testing the client protocol.
+The KMS `Sign` call uses `ED25519_SHA_512` with `MessageType=RAW`, matching the standard Ed25519 signature verified by the AIGENT-SECURITY client. Do not switch to the pre-hash variant without changing and testing the client protocol.
 
 ## Security boundaries and remaining production work
 

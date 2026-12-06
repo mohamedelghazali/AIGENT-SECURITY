@@ -1,4 +1,4 @@
-# TSAR reference: Windows endpoint baseline
+# AIGENT-SECURITY reference: Windows endpoint baseline
 # Apply via Group Policy or Intune.
 
 # BitLocker with XTS-AES-256, TPM + PIN

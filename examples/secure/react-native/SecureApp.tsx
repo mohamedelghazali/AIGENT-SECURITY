@@ -1,4 +1,4 @@
-// TSAR reference implementation: React Native secure patterns.
+// AIGENT-SECURITY reference implementation: React Native secure patterns.
 // Dependencies: react-native-keychain, react-native-encrypted-storage, zod
 import * as Keychain from 'react-native-keychain';
 import EncryptedStorage from 'react-native-encrypted-storage';

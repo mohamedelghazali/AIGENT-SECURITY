@@ -42,7 +42,7 @@ else
   FAILED=$((FAILED + 1))
 fi
 
-step "2. Lint TSAR rules"
+step "2. Lint AIGENT-SECURITY rules"
 check "lint_rules" python3 scripts/lint_rules.py
 
 step "3. Manifest integrity"
@@ -92,10 +92,10 @@ step "9. Full test suite"
 check "pytest" python3 -m pytest tests/ -q
 
 step "10. Orchestrator on repository"
-check "orchestrator" python3 tools/aigent-sec-orchestrator/orchestrator.py examples/secure --format json --output /tmp/tsar-orch.json
+check "orchestrator" python3 tools/aigent-sec-orchestrator/orchestrator.py examples/secure --format json --output /tmp/aigent-security-orch.json
 
 step "11. Report generation"
-check "report_generation" python3 tools/aigent-sec-report/generate.py examples/secure --format json --output /tmp/tsar-report.json
+check "report_generation" python3 tools/aigent-sec-report/generate.py examples/secure --format json --output /tmp/aigent-security-report.json
 
 step "12. OPA policies (if opa installed)"
 if command -v opa >/dev/null 2>&1; then

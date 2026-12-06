@@ -1,4 +1,4 @@
-"""TSAR reference: secure REST handler with FastAPI."""
+"""AIGENT-SECURITY reference: secure REST handler with FastAPI."""
 from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
@@ -12,7 +12,7 @@ app = FastAPI()
 
 JWT_SECRET = "read-from-env"  # replaced at runtime with env var reference
 JWT_ALG = "HS256"
-JWT_AUDIENCE = "tsar-api"
+JWT_AUDIENCE = "aigent-security-api"
 
 class TokenPayload(BaseModel):
     sub: str

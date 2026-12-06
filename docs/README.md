@@ -1,4 +1,4 @@
-# TSAR Documentation
+# AIGENT-SECURITY Documentation
 
 - [Getting Started](getting-started.md)
 - [Agent Integration](agent-integration.md)

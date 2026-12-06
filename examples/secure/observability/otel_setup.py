@@ -1,4 +1,4 @@
-"""TSAR reference: OpenTelemetry with redaction and no PII in spans."""
+"""AIGENT-SECURITY reference: OpenTelemetry with redaction and no PII in spans."""
 import os
 import re
 from opentelemetry import trace

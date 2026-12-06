@@ -1,6 +1,6 @@
-# TSAR Dashboard
+# AIGENT-SECURITY Dashboard
 
-The `tools/aigent-sec-web` dashboard provides a read-only view of TSAR coverage.
+The `tools/aigent-sec-web` dashboard provides a read-only view of AIGENT-SECURITY coverage.
 
 ## Features
 - Manifest version and last update.

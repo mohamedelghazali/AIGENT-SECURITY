@@ -10,8 +10,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
-BEGIN_MARKER = "<!-- BEGIN TSAR GOVERNANCE -->"
-END_MARKER = "<!-- END TSAR GOVERNANCE -->"
+BEGIN_MARKER = "<!-- BEGIN AIGENT-SECURITY GOVERNANCE -->"
+END_MARKER = "<!-- END AIGENT-SECURITY GOVERNANCE -->"
+_LEGACY_BEGIN_MARKER = "<!-- BEGIN " + "TSAR GOVERNANCE -->"
+_LEGACY_END_MARKER = "<!-- END " + "TSAR GOVERNANCE -->"
 WINDSURF_GLOBAL_LIMIT = 6000
 SUPPORTED_AGENTS = (
     "codex",
@@ -28,7 +30,7 @@ SUPPORTED_AGENTS = (
 class InstallResult:
     host_manifest_path: Optional[Path]
     agent_results: Dict[str, List[Path]] = field(default_factory=dict)
-    version: str = "1.2.0"
+    version: str = "1.3.0"
 
 
 def _resolve_home(home_dir: Optional[Path] = None) -> Path:
@@ -47,8 +49,8 @@ def _resolve_claude_dir(home: Path) -> Path:
 def _read_version(repo_root: Path) -> str:
     version_file = repo_root / "VERSION"
     if version_file.is_file():
-        return version_file.read_text(encoding="utf-8").strip() or "1.2.0"
-    return "1.2.0"
+        return version_file.read_text(encoding="utf-8").strip() or "1.3.0"
+    return "1.3.0"
 
 
 def _sha256_file(path: Path) -> str:
@@ -96,9 +98,16 @@ def upsert_marked_section(
     existing = path.read_text(encoding="utf-8") if path.is_file() else ""
 
     def _merge(content: str, section: str) -> str:
-        if BEGIN_MARKER in content and END_MARKER in content:
-            start = content.index(BEGIN_MARKER)
-            end = content.index(END_MARKER, start) + len(END_MARKER)
+        for b_mark, e_mark in ((BEGIN_MARKER, END_MARKER), (_LEGACY_BEGIN_MARKER, _LEGACY_END_MARKER)):
+            if b_mark in content and e_mark in content:
+                start = content.index(b_mark)
+                end = content.index(e_mark, start) + len(e_mark)
+                before = content[:start].rstrip("\n")
+                after = content[end:].lstrip("\n")
+                parts = [p for p in (before, section, after) if p]
+                return "\n\n".join(parts) + "\n"
+        if False:
+            start = end = 0
             before = content[:start].rstrip("\n")
             after = content[end:].lstrip("\n")
             parts = [p for p in (before, section, after) if p]
@@ -113,7 +122,7 @@ def upsert_marked_section(
         if compact_block is not None:
             updated = _merge(existing, compact_block)
         if len(updated) > max_chars:
-            minimal = f"{BEGIN_MARKER}\nAIGENT-SEC v1.2.0 Strict/Warn/Advisory (allow_advisory_fallback: false).\n{END_MARKER}"
+            minimal = f"{BEGIN_MARKER}\nAIGENT-SECURITY v1.3.0 Strict/Warn/Advisory (allow_advisory_fallback: false).\n{END_MARKER}"
             updated = _merge(existing, minimal)
         if len(updated) > max_chars:
             raise ValueError(f"{path} exceeds {max_chars} char limit ({len(updated)} chars)")
@@ -126,8 +135,8 @@ def _install_skills(skill_dirs: List[Path], repo_root: Path, version: str) -> Li
     written: List[Path] = []
     block = _governance_block(repo_root, version, compact=False)
     for skill_dir in skill_dirs:
-        tsar_skill = skill_dir / "aigent-sec" / "SKILL.md"
-        written.append(upsert_marked_section(tsar_skill, block))
+        skill_target = skill_dir / "aigent-sec" / "SKILL.md"
+        written.append(upsert_marked_section(skill_target, block))
     return written
 
 

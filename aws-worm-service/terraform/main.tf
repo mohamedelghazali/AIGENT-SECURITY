@@ -26,7 +26,7 @@ resource "aws_s3_bucket" "anchors" {
   object_lock_enabled = true
   force_destroy       = false
   tags = {
-    Project = "TSAR"
+    Project = "AIGENT-SECURITY"
     Purpose = "Immutable lifecycle audit evidence"
   }
 }
@@ -133,19 +133,19 @@ resource "aws_dynamodb_table" "anchors" {
     enabled = true
   }
   tags = {
-    Project = "TSAR"
+    Project = "AIGENT-SECURITY"
     Purpose = "Anchor ordering and idempotency"
   }
 }
 
 resource "aws_kms_key" "signing" {
-  description              = "TSAR external WORM receipt Ed25519 signing key"
+  description              = "AIGENT-SECURITY external WORM receipt Ed25519 signing key"
   key_usage                = "SIGN_VERIFY"
   customer_master_key_spec = "ECC_NIST_EDWARDS25519"
   deletion_window_in_days  = 30
   enable_key_rotation      = false
   tags = {
-    Project = "TSAR"
+    Project = "AIGENT-SECURITY"
     Purpose = "WORM receipt signing"
   }
 }

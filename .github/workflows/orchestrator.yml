@@ -1,4 +1,4 @@
-name: TSAR Orchestrator
+name: AIGENT-SECURITY Orchestrator
 
 on:
   push:
@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   orchestrate:
+    # Job name intentionally retained for active GitHub ruleset TSAR-Main-Protection
     name: "TSAR Orchestrator"
     runs-on: ubuntu-latest
     steps:

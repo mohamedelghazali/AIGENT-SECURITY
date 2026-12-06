@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate TSAR rules: manifest integrity, cross-references, and versioning."""
+"""Validate AIGENT-SECURITY rules: manifest integrity, cross-references, and versioning."""
 import os
 import re
 import sys
@@ -65,7 +65,7 @@ def main():
         for e in errors:
             print(f"FAIL: {e}")
         sys.exit(1)
-    print("OK: TSAR rules valid")
+    print("OK: AIGENT-SECURITY rules valid")
 
 if __name__ == "__main__":
     main()

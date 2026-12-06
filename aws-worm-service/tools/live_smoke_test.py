@@ -1,4 +1,4 @@
-"""Authenticated end-to-end live test for the deployed TSAR AWS WORM service."""
+"""Authenticated end-to-end live test for the deployed AIGENT-SECURITY AWS WORM service."""
 from __future__ import annotations
 import base64
 from datetime import datetime, timedelta, timezone
@@ -43,7 +43,7 @@ def main() -> None:
             raise SystemExit(f"Expected HTTP 401 without credentials; received {exc.code}.")
     created_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
     commit_sha = os.environ.get("GITHUB_SHA", "0" * 40)
-    evidence = b"TSAR GitHub Actions live WORM qualification evidence.\n"
+    evidence = b"AIGENT-SECURITY GitHub Actions live WORM qualification evidence.\n"
     path = "evidence/github-actions-live-smoke-test.txt"
     gates = {"github_oidc_deployment": "PASS", "live_api_smoke_test": "PASS"}
     record = {"schema":"tsar/lifecycle-run/v1","created_at":created_at,
@@ -51,10 +51,10 @@ def main() -> None:
       "provenance":{"upstream_commit_sha":commit_sha},"gates":gates,
       "evidence":[{"path":path,"sha256":sha256(evidence),"size_bytes":len(evidence)}]}
     snapshot = canonical(record)
-    identity = {"repository":"mohamedelghazali/TSAR","created_at":created_at,
+    identity = {"repository":"mohamedelghazali/AIGENT-SECURITY","created_at":created_at,
       "task":record["task"]["task"],"upstream_commit_sha":commit_sha}
     run_id, record_sha = sha256(canonical(identity)), sha256(snapshot)
-    body = {"schema":"tsar/external-audit-anchor-request/v1","repository":"mohamedelghazali/TSAR",
+    body = {"schema":"tsar/external-audit-anchor-request/v1","repository":"mohamedelghazali/AIGENT-SECURITY",
       "run_id":run_id,"record_sha256":record_sha,"audit_snapshot_b64":base64.b64encode(snapshot).decode(),
       "evidence_files_b64":{path:base64.b64encode(evidence).decode()},"integrity_status":"PASS",
       "lifecycle_status":"COMPLETE","gate_states":gates,"upstream_commit_sha":commit_sha,

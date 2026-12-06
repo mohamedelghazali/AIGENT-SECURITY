@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: registry.example.com/tsar-app@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    image: registry.example.com/aigent-security-app@sha256:0000000000000000000000000000000000000000000000000000000000000000
     read_only: true
     user: "10001:10001"
     cap_drop:

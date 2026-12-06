@@ -1,6 +1,6 @@
 export const metadata = {
-  title: 'TSAR Dashboard',
-  description: 'TSAR security posture',
+  title: 'AIGENT-SECURITY Dashboard',
+  description: 'AIGENT-SECURITY security posture',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

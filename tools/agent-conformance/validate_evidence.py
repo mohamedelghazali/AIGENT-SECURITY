@@ -1,4 +1,4 @@
-"""Strict standard-library validator for TSAR agent conformance evidence v1."""
+"""Strict standard-library validator for AIGENT-SECURITY agent conformance evidence v1."""
 from __future__ import annotations
 
 import argparse
@@ -167,16 +167,16 @@ def validate_record(record: Any) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate a TSAR agent runtime conformance evidence JSON record")
+    parser = argparse.ArgumentParser(description="Validate an AIGENT-SECURITY agent runtime conformance evidence JSON record")
     parser.add_argument("record", type=Path, help="Path to evidence JSON")
     args = parser.parse_args(argv)
     try:
         record = json.loads(args.record.read_text(encoding="utf-8"))
         validate_record(record)
     except (OSError, json.JSONDecodeError, EvidenceValidationError) as exc:
-        print(f"TSAR AGENT EVIDENCE: INVALID — {exc}", file=sys.stderr)
+        print(f"AIGENT-SECURITY AGENT EVIDENCE: INVALID — {exc}", file=sys.stderr)
         return 2
-    print("TSAR AGENT EVIDENCE: VALID")
+    print("AIGENT-SECURITY AGENT EVIDENCE: VALID")
     return 0
 
 

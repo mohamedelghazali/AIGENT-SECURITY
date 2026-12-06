@@ -1,7 +1,7 @@
 # HIPAA Security Rule Mapping
 
 ## Administrative Safeguards (164.308)
-| Control | TSAR Rules |
+| Control | AIGENT-SECURITY Rules |
 |---|---|
 | Risk analysis | docs/threat-model-template.md, docs/security-model.md |
 | Workforce security | rules/iam/design.md |
@@ -11,14 +11,14 @@
 | Contingency plan | rules/data/backup-and-recovery.md |
 
 ## Physical Safeguards (164.310)
-| Control | TSAR Rules |
+| Control | AIGENT-SECURITY Rules |
 |---|---|
 | Facility access | rules/hardware/tpm.md, rules/hardware/secure-boot.md |
 | Workstation use | rules/platform/desktop.md |
 | Device and media controls | rules/data/secure-deletion.md |
 
 ## Technical Safeguards (164.312)
-| Control | TSAR Rules |
+| Control | AIGENT-SECURITY Rules |
 |---|---|
 | Access control | rules/iam/design.md, rules/iam/session-management.md |
 | Audit controls | rules/data/logging-redaction.md, rules/owasp-web/a09-logging-failures.md |

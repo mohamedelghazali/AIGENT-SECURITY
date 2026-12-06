@@ -1,4 +1,4 @@
-name: TSAR Enforce on PR
+name: AIGENT-SECURITY Enforce on PR
 
 on:
   pull_request:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   enforce:
-    name: "TSAR Enforce on PR"
+    name: "AIGENT-SECURITY Enforce on PR"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # v4
@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         run: pip install pyyaml
 
-      - name: Lint TSAR rules
+      - name: Lint AIGENT-SECURITY rules
         run: python scripts/lint_rules.py
 
       - name: Secret scan (full repo)

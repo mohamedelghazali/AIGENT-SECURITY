@@ -1,4 +1,4 @@
-"""Tests for the fail-closed TSAR upstream verifier."""
+"""Tests for the fail-closed AIGENT-SECURITY upstream verifier."""
 import importlib.util
 from pathlib import Path
 

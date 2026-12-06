@@ -1,6 +1,6 @@
-// TSAR reference implementation: Kotlin/Android secure patterns.
+// AIGENT-SECURITY reference implementation: Kotlin/Android secure patterns.
 // Dependencies: androidx.security:security-crypto, com.password4j:password4j
-package com.tsar.examples
+package com.aigent_security.examples
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -25,7 +25,7 @@ object SecureApp {
     }
     fun encryptedPrefs(context: Context): android.content.SharedPreferences {
         val master = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
-        return EncryptedSharedPreferences.create(context, "tsar_secure_prefs", master,
+        return EncryptedSharedPreferences.create(context, "aigent_security_secure_prefs", master,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
     }

@@ -1,4 +1,4 @@
-# TSAR reference: hardened multi-stage build.
+# AIGENT-SECURITY reference: hardened multi-stage build.
 FROM node:20.11.1-bookworm-slim AS builder
 WORKDIR /build
 COPY package.json package-lock.json ./
@@ -7,7 +7,7 @@ COPY src ./src
 RUN npm run build
 
 FROM gcr.io/distroless/nodejs20-debian12:nonroot
-LABEL org.opencontainers.image.source="https://github.com/example/tsar-app"
+LABEL org.opencontainers.image.source="https://github.com/example/aigent-security-app"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=builder /build/node_modules ./node_modules

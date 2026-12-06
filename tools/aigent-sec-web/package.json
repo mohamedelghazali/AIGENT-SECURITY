@@ -1,7 +1,7 @@
 {
   "name": "tsar-web",
-  "version": "1.2.0",
-  "description": "TSAR security posture dashboard",
+  "version": "1.3.0",
+  "description": "AIGENT-SECURITY security posture dashboard",
   "private": true,
   "scripts": {
     "dev": "next dev",

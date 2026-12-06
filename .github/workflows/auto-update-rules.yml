@@ -1,4 +1,4 @@
-name: TSAR Auto-Update Rules
+name: AIGENT-SECURITY Auto-Update Rules
 
 on:
   schedule:
@@ -48,7 +48,7 @@ jobs:
         if: steps.sync.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.1 # v6
         with:
-          title: "chore(tsar): review upstream standards fingerprint changes"
-          branch: auto/tsar-sync
-          commit-message: "chore(tsar): record upstream standards fingerprint changes"
+          title: "chore(standards): review upstream standards fingerprint changes"
+          branch: auto/standards-sync
+          commit-message: "chore(standards): record upstream standards fingerprint changes"
           delete-branch: true

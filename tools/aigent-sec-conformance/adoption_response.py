@@ -1,4 +1,4 @@
-"""Deterministic 3-state TSAR adoption outcome classification and response formatting."""
+"""Deterministic 3-state AIGENT-SECURITY adoption outcome classification and response formatting."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ _UNAVAILABLE_STATE_A_MARKERS: tuple[str, ...] = (
 
 
 class AdoptionOutcome(str, Enum):
-    """Deterministic outcome states for TSAR adoption."""
+    """Deterministic outcome states for AIGENT-SECURITY adoption."""
 
     SUCCESS = "SUCCESS"
     FAILED = "FAILED"
@@ -44,7 +44,7 @@ class AdoptionOutcome(str, Enum):
 
 @dataclass(frozen=True)
 class MandatoryCheck:
-    """Result of a mandatory TSAR adoption check."""
+    """Result of a mandatory AIGENT-SECURITY adoption check."""
 
     name: str
     passed: bool = True
@@ -54,7 +54,7 @@ class MandatoryCheck:
 
 @dataclass(frozen=True)
 class OptionalCheck:
-    """Result of an optional TSAR adoption check."""
+    """Result of an optional AIGENT-SECURITY adoption check."""
 
     name: str
     executed: bool = True
@@ -65,7 +65,7 @@ class OptionalCheck:
 
 @dataclass(frozen=True)
 class NonBlockingIssue:
-    """Non-blocking warning or issue observed during TSAR adoption."""
+    """Non-blocking warning or issue observed during AIGENT-SECURITY adoption."""
 
     summary: str
     impact: str = ""
@@ -73,7 +73,7 @@ class NonBlockingIssue:
 
 @dataclass(frozen=True)
 class AdoptionEvaluation:
-    """Aggregated inputs used to classify a TSAR adoption run."""
+    """Aggregated inputs used to classify a AIGENT-SECURITY adoption run."""
 
     repository_accessible: bool = True
     missing_mandatory_files: Sequence[str] = field(default_factory=tuple)
@@ -107,11 +107,11 @@ def _format_detail(details: str) -> str:
 
 
 def classify_and_format_adoption(evaluation: AdoptionEvaluation) -> AdoptionResponse:
-    """Classify TSAR adoption outcome and format the deterministic response."""
+    """Classify AIGENT-SECURITY adoption outcome and format the deterministic response."""
     failure_lines: list[str] = []
 
     if not evaluation.repository_accessible:
-        reason = evaluation.repository_error.strip() or "TSAR repository could not be accessed."
+        reason = evaluation.repository_error.strip() or "AIGENT-SECURITY repository could not be accessed."
         failure_lines.append(f"- Repository inaccessible: {reason}")
 
     for missing_file in evaluation.missing_mandatory_files:

@@ -1,4 +1,4 @@
-// TSAR reference implementation: Flutter secure patterns.
+// AIGENT-SECURITY reference implementation: Flutter secure patterns.
 // Dependencies: flutter_secure_storage, cryptography, http, uri
 import 'dart:convert';
 import 'dart:typed_data';

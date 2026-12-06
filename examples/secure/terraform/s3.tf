@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "app" {
-  bucket = "tsar-app-${var.environment}-${data.aws_caller_identity.current.account_id}"
+  bucket = "aigent-security-app-${var.environment}-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket_public_access_block" "app" {

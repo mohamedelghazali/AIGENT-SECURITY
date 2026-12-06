@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TSAR crypto inventory: detect algorithms in code."""
+"""AIGENT-SECURITY crypto inventory: detect algorithms in code."""
 import re
 import sys
 import json

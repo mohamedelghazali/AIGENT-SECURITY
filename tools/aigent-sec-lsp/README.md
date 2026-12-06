@@ -1,6 +1,6 @@
-# TSAR Language Server
+# AIGENT-SECURITY Language Server
 
-Exposes TSAR rules as live diagnostics in any LSP-compatible editor.
+Exposes AIGENT-SECURITY rules as live diagnostics in any LSP-compatible editor.
 
 ## Build
 ```bash
@@ -18,11 +18,11 @@ Create `.vscode/settings.json` in your project:
 
 ```json
 {
-  "tsar-lsp.enable": true
+  "aigent-sec-lsp.enable": true
 }
 ```
 
-Create `.vscode/extensions/tsar-lsp/package.json` for a minimal extension, or use
+Create `.vscode/extensions/aigent-sec-lsp/package.json` for a minimal extension, or use
 `vscode-languageclient` to register the server.
 
 ## JetBrains Integration
@@ -30,7 +30,7 @@ Use the LSP API plugin and point it to `node out/server.js`.
 
 ## Neovim
 ```lua
-require('lspconfig').tsar_lsp.setup({
+require('lspconfig').aigent_sec_lsp.setup({
   cmd = { 'node', '<path>/tools/aigent-sec-lsp/out/server.js' },
   filetypes = { 'python', 'javascript', 'typescript', 'go', 'rust', 'java', 'kotlin', 'swift' },
 })

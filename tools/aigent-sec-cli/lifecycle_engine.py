@@ -1,4 +1,4 @@
-"""Deterministic TSAR task planning and lifecycle transition engine.
+"""Deterministic AIGENT-SECURITY task planning and lifecycle transition engine.
 
 Classification is a conservative heuristic, not an autonomous security approval.
 Explicit domains and impact supplied by an operator take precedence.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# TSAR reference: macOS endpoint baseline
+# AIGENT-SECURITY reference: macOS endpoint baseline
 
 set -euo pipefail
 

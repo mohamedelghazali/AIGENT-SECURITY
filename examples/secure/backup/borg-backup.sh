@@ -1,8 +1,8 @@
 #!/bin/bash
-# TSAR reference: encrypted backup with BorgBackup.
+# AIGENT-SECURITY reference: encrypted backup with BorgBackup.
 set -euo pipefail
 
-export BORG_REPO="ssh://backup@backup.example.com/./tsar"
+export BORG_REPO="ssh://backup@backup.example.com/./aigent-security"
 export BORG_PASSCOMMAND="cat /etc/borg/passphrase"
 export BORG_RSH="ssh -i /etc/borg/id_ed25519 -o StrictHostKeyChecking=yes"
 
@@ -16,7 +16,7 @@ borg create \
   --exclude '/home/*/.cache' \
   --exclude '/var/lib/postgresql/*/main/pg_wal' \
   --stats \
-  "::tsar-{now:%Y-%m-%dT%H:%M:%S}" \
+  "::aigent-security-{now:%Y-%m-%dT%H:%M:%S}" \
   /etc /var/lib/postgresql /srv/app/data
 
 borg prune \

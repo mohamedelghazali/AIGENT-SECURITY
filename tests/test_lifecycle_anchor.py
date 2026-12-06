@@ -41,8 +41,8 @@ def test_run_id_is_stable_and_bound_to_repository_and_run_identity():
         "task": {"task": "review lifecycle"},
         "provenance": {"upstream_commit_sha": "b" * 40},
     }
-    first = _run_id(record, "mohamedelghazali/TSAR")
-    assert first == _run_id(record, "mohamedelghazali/TSAR")
+    first = _run_id(record, "mohamedelghazali/AIGENT-SECURITY")
+    assert first == _run_id(record, "mohamedelghazali/AIGENT-SECURITY")
     assert first != _run_id(record, "other/repository")
 
 

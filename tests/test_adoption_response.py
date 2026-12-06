@@ -1,4 +1,4 @@
-"""Tests for deterministic 3-state TSAR adoption response classification."""
+"""Tests for deterministic 3-state AIGENT-SECURITY adoption response classification."""
 
 import importlib.util
 import sys

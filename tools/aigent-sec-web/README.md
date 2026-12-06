@@ -1,6 +1,6 @@
-# TSAR Web Dashboard
+# AIGENT-SECURITY Web Dashboard
 
-Read-only dashboard that inspects the TSAR manifest and reports coverage.
+Read-only dashboard that inspects the AIGENT-SECURITY manifest and reports coverage.
 
 ## Usage
 ```bash

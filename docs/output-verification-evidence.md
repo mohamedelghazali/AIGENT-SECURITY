@@ -8,7 +8,7 @@ The `output_verification.OutputGate` API evaluates actual changed files against 
 
 Each `tsar/output-evidence/v1` record binds:
 - task ID, UTC timestamp, agent/runtime and adapter version;
-- immutable TSAR commit SHA, manifest version and SHA-256;
+- immutable AIGENT-SECURITY commit SHA, manifest version and SHA-256;
 - hashes of loaded policy files, selected domains and claimed enforcement level;
 - SHA-256 hashes of the actual changed files;
 - check names, tool/version, status, exit code and optional artifact hash;

@@ -16,17 +16,17 @@ steps:
     displayName: Install dependencies
 
   - script: |
-      git clone --depth 1 https://github.com/mohamedelghazali/AIGENT-SEC.git .tsar
-      python .tsar/scripts/lint_rules.py
+      git clone --depth 1 https://github.com/mohamedelghazali/AIGENT-SECURITY.git .aigent-security
+      python .aigent-security/scripts/lint_rules.py
     displayName: Lint AIGENT-SEC rules
 
-  - script: python .tsar/skills/secret-scanner/scanner.py .
+  - script: python .aigent-security/skills/secret-scanner/scanner.py .
     displayName: Secret scan
 
-  - script: python .tsar/skills/secure-review/review.py .
+  - script: python .aigent-security/skills/secure-review/review.py .
     displayName: Secure review
 
-  - script: python .tsar/skills/crypto-inventory/inventory.py . > cbom.json || true
+  - script: python .aigent-security/skills/crypto-inventory/inventory.py . > cbom.json || true
     displayName: Crypto inventory
 
   - publish: cbom.json
